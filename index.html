@@ -267,7 +267,11 @@ html[data-theme="dark"] .btn-icon svg.theme-icon-sun { display: block; }
 }
 .settings-panel fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .settings-group { border-top: 1px solid var(--border); padding: var(--space-2) 0; }
-.settings-group:first-child { border-top: 0; }
+.settings-group:first-child,
+.settings-lead + .settings-group { border-top: 0; }
+.settings-lead { margin: 0 0 var(--space-1); }
+.timer-identity .field { margin-top: var(--space-1); }
+#readyS { max-width: 8rem; }
 .settings-group-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-1); margin-bottom: var(--space-1); }
 .settings-group h2, .settings-group h3 { font-size: 1rem; margin: 0 0 var(--space-1); }
 .settings-group-head h2 { margin: 0; }
@@ -356,7 +360,6 @@ input[type="range"] { width: 100%; min-height: 44px; }
 .modal dd { margin: 0; color: var(--muted); }
 .add-row { margin-top: var(--space-1); }
 .add-row .btn { width: 100%; }
-#addSetBtn { margin-bottom: var(--space-2); }
 .range-val { font-weight: 600; }
 
 /* Speech customiser */
@@ -497,26 +500,11 @@ input[type="range"] { width: 100%; min-height: 44px; }
 
     <div class="settings-panel">
       <fieldset id="settingsFields">
-        <p class="hint">Press Save to keep changes. Back without saving discards them.</p>
-
-        <div class="settings-group">
-          <div class="settings-group-head"><h2>Get ready</h2></div>
-          <div class="field-row">
-            <label class="field" for="readyS">Seconds
-              <input type="number" id="readyS" inputmode="numeric" min="0" max="600">
-            </label>
-          </div>
-        </div>
-
-        <div id="setsContainer"></div>
-
-        <div class="add-row">
-          <button type="button" class="btn" id="addSetBtn">Add set</button>
-        </div>
+        <p class="hint settings-lead">Press Save to keep changes. Back without saving discards them.</p>
 
         <div class="settings-group">
           <div class="settings-group-head"><h2>Saved timers</h2></div>
-          <p class="hint">Load an example or one of your timers into this workout. Yours are saved on this device only. Editing an example and pressing Save stores your own copy.</p>
+          <p class="hint">Choose an example or a timer saved on this device, then load it.</p>
           <div class="library-picks">
             <label class="field" for="settingsExampleSelect">Example timers
               <select id="settingsExampleSelect"><option value="">Choose an example</option></select>
@@ -530,6 +518,11 @@ input[type="range"] { width: 100%; min-height: 44px; }
             <button type="button" class="btn" id="settingsLoadBtn">Load timer</button>
             <button type="button" class="btn btn-danger" id="settingsDeleteBtn">Delete saved</button>
           </div>
+          <p class="hint" id="savedTimerStatus" aria-live="polite"></p>
+        </div>
+
+        <div class="settings-group timer-identity">
+          <div class="settings-group-head"><h2>Save this timer</h2></div>
           <label class="field" for="timerName">Name
             <input type="text" id="timerName" maxlength="60" autocomplete="off">
           </label>
@@ -540,7 +533,20 @@ input[type="range"] { width: 100%; min-height: 44px; }
             <button type="button" class="btn btn-primary" id="timerSaveBtn">Save timer</button>
             <button type="button" class="btn" id="timerSaveAsBtn">Save as new</button>
           </div>
-          <p class="hint" id="savedTimerStatus" aria-live="polite"></p>
+          <p class="hint">Saved on this device only. Editing an example and pressing Save stores your own copy.</p>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-head"><h2>Current timer</h2></div>
+          <label class="field" for="readyS">Ready seconds
+            <input type="number" id="readyS" inputmode="numeric" min="0" max="600">
+          </label>
+        </div>
+
+        <div id="setsContainer"></div>
+
+        <div class="add-row">
+          <button type="button" class="btn" id="addSetBtn">Add set</button>
         </div>
 
         <div class="settings-group">
