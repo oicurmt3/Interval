@@ -487,14 +487,9 @@ input[type="range"] { width: 100%; min-height: 44px; }
     </section>
 
     <div class="timer-library">
-      <div class="library-picks">
-        <label class="field" for="timerExampleSelect">Example timers
-          <select id="timerExampleSelect"><option value="">Choose an example</option></select>
-        </label>
-        <label class="field" for="timerSavedSelect">Saved timers
-          <select id="timerSavedSelect"><option value="">No saved timers</option></select>
-        </label>
-      </div>
+      <label class="field" for="timerLibrarySelect">Timers
+        <select id="timerLibrarySelect"><option value="">Choose a timer</option></select>
+      </label>
       <p class="hint" id="timerLoadDesc"></p>
       <p class="hint" id="timerLibraryStatus" aria-live="polite"></p>
     </div>
@@ -540,20 +535,15 @@ input[type="range"] { width: 100%; min-height: 44px; }
         <p class="hint settings-lead">Press Save to keep changes. Back without saving discards them.</p>
 
         <div class="settings-group">
-          <div class="settings-group-head"><h2>Saved timers</h2></div>
-          <p class="hint">Choose an example or a timer saved on this device.</p>
-          <div class="library-picks">
-            <label class="field" for="settingsExampleSelect">Example timers
-              <select id="settingsExampleSelect"><option value="">Choose an example</option></select>
-            </label>
-            <div class="field saved-pick">
-              <label for="settingsSavedSelect">Saved timers</label>
-              <div class="saved-pick-row">
-                <select id="settingsSavedSelect"><option value="">No saved timers</option></select>
-                <button type="button" class="btn btn-icon btn-danger" id="settingsDeleteBtn" aria-label="Delete saved timer" title="Delete saved timer" disabled>
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-                </button>
-              </div>
+          <div class="settings-group-head"><h2>Timers</h2></div>
+          <p class="hint">Choose a saved timer or an example. Saved timers are listed first.</p>
+          <div class="field saved-pick">
+            <label for="settingsLibrarySelect">Timers</label>
+            <div class="saved-pick-row">
+              <select id="settingsLibrarySelect"><option value="">Choose a timer</option></select>
+              <button type="button" class="btn btn-icon btn-danger" id="settingsDeleteBtn" aria-label="Delete saved timer" title="Delete saved timer" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+              </button>
             </div>
           </div>
           <p class="hint" id="settingsLoadDesc"></p>
@@ -2457,9 +2447,11 @@ function settingsLocked() {
 
 function setSettingsLocked(locked) {
   $('settingsFields').disabled = locked;
-  $('timerExampleSelect').disabled = locked;
-  $('timerSavedSelect').disabled = locked || !state.userTimers.length;
-  if ($('settingsDeleteBtn')) { $('settingsDeleteBtn').disabled = locked || !$('settingsSavedSelect').value; }
+  $('timerLibrarySelect').disabled = locked;
+  if ($('settingsDeleteBtn')) {
+    const picked = findLibraryTimer($('settingsLibrarySelect').value);
+    $('settingsDeleteBtn').disabled = locked || !picked || picked.kind !== 'user';
+  }
   $('settingsBtn').disabled = locked;
   $('settingsLockHint').hidden = !locked;
   if (locked && location.hash === '#settings') { goTimer(true); }
@@ -2649,12 +2641,10 @@ $('addSetBtn').addEventListener('click', addSet);
 $('addVarBtn').addEventListener('click', addCustomVar);
 $('addCueBtn').addEventListener('click', addCue);
 $('resetSpeechBtn').addEventListener('click', resetSpeech);
-$('timerExampleSelect').addEventListener('change', () => { pickLibraryTimer($('timerExampleSelect').value); });
-$('timerSavedSelect').addEventListener('change', () => { pickLibraryTimer($('timerSavedSelect').value); });
-$('settingsExampleSelect').addEventListener('change', () => { pickLibraryTimer($('settingsExampleSelect').value); });
-$('settingsSavedSelect').addEventListener('change', () => { pickLibraryTimer($('settingsSavedSelect').value); });
+$('timerLibrarySelect').addEventListener('change', () => { pickLibraryTimer($('timerLibrarySelect').value); });
+$('settingsLibrarySelect').addEventListener('change', () => { pickLibraryTimer($('settingsLibrarySelect').value); });
 $('settingsDeleteBtn').addEventListener('click', () => {
-  const timer = state.userTimers.find((t) => t.id === $('settingsSavedSelect').value);
+  const timer = state.userTimers.find((t) => t.id === $('settingsLibrarySelect').value);
   if (timer) { deleteSavedTimer(timer.id); }
   else { setLibraryStatus('Choose a saved timer to delete.'); }
 });
@@ -2936,12 +2926,18 @@ function addSelectOption(parent, timer) {
   parent.appendChild(opt);
 }
 
-function fillExampleSelect(select) {
+function fillLibrarySelect(select) {
   select.textContent = '';
   const blank = document.createElement('option');
   blank.value = '';
-  blank.textContent = 'Choose an example';
+  blank.textContent = 'Choose a timer';
   select.appendChild(blank);
+  if (state.userTimers.length) {
+    const saved = document.createElement('optgroup');
+    saved.label = 'Saved timers';
+    state.userTimers.forEach((timer) => addSelectOption(saved, timer));
+    select.appendChild(saved);
+  }
   const categories = [];
   PRESET_TIMERS.forEach((timer) => {
     if (categories.indexOf(timer.category) < 0) { categories.push(timer.category); }
@@ -2952,34 +2948,22 @@ function fillExampleSelect(select) {
     PRESET_TIMERS.filter((t) => t.category === category).forEach((timer) => addSelectOption(group, timer));
     select.appendChild(group);
   });
-}
-
-function fillSavedSelect(select) {
-  select.textContent = '';
-  const blank = document.createElement('option');
-  blank.value = '';
-  blank.textContent = state.userTimers.length ? 'Choose a saved timer' : 'No saved timers';
-  select.appendChild(blank);
-  state.userTimers.forEach((timer) => addSelectOption(select, timer));
-  select.disabled = settingsLocked() || !state.userTimers.length;
+  select.disabled = settingsLocked();
 }
 
 function syncLibrarySelects() {
-  const picked = findLibraryTimer(state.libraryPick);
-  const exampleId = picked && picked.kind === 'preset' ? picked.id : '';
-  const savedId = picked && picked.kind === 'user' ? picked.id : '';
-  $('timerExampleSelect').value = exampleId;
-  $('settingsExampleSelect').value = exampleId;
-  $('timerSavedSelect').value = savedId;
-  $('settingsSavedSelect').value = savedId;
-  if ($('settingsDeleteBtn')) { $('settingsDeleteBtn').disabled = settingsLocked() || !savedId; }
+  const pickedId = findLibraryTimer(state.libraryPick) ? state.libraryPick : '';
+  $('timerLibrarySelect').value = pickedId;
+  $('settingsLibrarySelect').value = pickedId;
+  const picked = findLibraryTimer(pickedId);
+  if ($('settingsDeleteBtn')) {
+    $('settingsDeleteBtn').disabled = settingsLocked() || !picked || picked.kind !== 'user';
+  }
 }
 
 function renderSavedTimers() {
-  fillExampleSelect($('timerExampleSelect'));
-  fillExampleSelect($('settingsExampleSelect'));
-  fillSavedSelect($('timerSavedSelect'));
-  fillSavedSelect($('settingsSavedSelect'));
+  fillLibrarySelect($('timerLibrarySelect'));
+  fillLibrarySelect($('settingsLibrarySelect'));
   if (!findLibraryTimer(state.libraryPick)) {
     state.libraryPick = findLibraryTimer(state.loadedTimerId) ? state.loadedTimerId : '';
   }
