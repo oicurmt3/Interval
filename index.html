@@ -231,6 +231,7 @@ h1 { font-size: 1.25rem; margin: 0; }
   align-items: center;
   justify-content: center;
 }
+#shareBtn { margin-top: var(--space-1); }
 #installBtn { margin-top: var(--space-2); }
 .btn-icon svg {
   width: 24px;
@@ -535,6 +536,8 @@ input[type="range"] { width: 100%; min-height: 44px; }
           </svg>
         </button>
       </div>
+      <button type="button" class="btn" id="shareBtn">Share</button>
+      <p class="hint" id="shareStatus" hidden aria-live="polite"></p>
       <p class="hint" id="settingsLockHint" hidden>Settings lock while a workout is running. Press Reset to change them.</p>
       <button type="button" class="btn" id="installBtn" hidden>Install app</button>
       <p class="hint" id="installHint" hidden>To install on iPhone or iPad: tap Share, then Add to Home Screen.</p>
@@ -2945,6 +2948,47 @@ window.addEventListener('beforeinstallprompt', (e) => {
   state.installEvent = e;
   $('installBtn').hidden = false;
 });
+
+function sharePageUrl() {
+  const path = location.pathname.replace(/index\.html$/i, '');
+  return location.origin + path;
+}
+
+function setShareStatus(text) {
+  const hint = $('shareStatus');
+  hint.hidden = !text;
+  hint.textContent = text || '';
+}
+
+async function shareApp() {
+  const url = sharePageUrl();
+  const payload = {
+    title: 'Interval timer',
+    text: 'Exercise and rest interval timer with spoken cues.',
+    url: url
+  };
+  if (navigator.share) {
+    try {
+      await navigator.share(payload);
+      setShareStatus('');
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') { return; }
+    }
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(url);
+      setShareStatus('Link copied.');
+      return;
+    }
+  } catch (err) {
+    console.warn('Could not copy the share link', err);
+  }
+  setShareStatus(url);
+}
+
+$('shareBtn').addEventListener('click', () => { shareApp(); });
 
 $('installBtn').addEventListener('click', async () => {
   const ev = state.installEvent;
