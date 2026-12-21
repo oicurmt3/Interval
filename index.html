@@ -252,8 +252,20 @@ html[data-theme="dark"] .btn-icon svg.theme-icon-sun { display: block; }
 }
 .settings-savebar .btn { width: 100%; }
 .timer-library { margin-top: var(--space-2); }
-.timer-library .btn, .saved-actions .btn { width: 100%; }
+.saved-actions .btn { width: 100%; }
 .saved-actions { display: grid; gap: var(--space-1); margin-top: var(--space-1); }
+.saved-pick-row { display: flex; align-items: center; gap: var(--space-1); }
+.saved-pick-row select { flex: 1; min-width: 0; }
+.saved-pick-row .btn-icon {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .library-picks { display: grid; gap: var(--space-1); }
 @media (min-width: 640px) {
   .saved-actions { grid-template-columns: 1fr 1fr; }
@@ -467,7 +479,6 @@ input[type="range"] { width: 100%; min-height: 44px; }
         </label>
       </div>
       <p class="hint" id="timerLoadDesc"></p>
-      <button type="button" class="btn" id="timerLoadBtn">Load timer</button>
       <p class="hint" id="timerLibraryStatus" aria-live="polite"></p>
     </div>
 
@@ -513,20 +524,22 @@ input[type="range"] { width: 100%; min-height: 44px; }
 
         <div class="settings-group">
           <div class="settings-group-head"><h2>Saved timers</h2></div>
-          <p class="hint">Choose an example or a timer saved on this device, then load it.</p>
+          <p class="hint">Choose an example or a timer saved on this device.</p>
           <div class="library-picks">
             <label class="field" for="settingsExampleSelect">Example timers
               <select id="settingsExampleSelect"><option value="">Choose an example</option></select>
             </label>
-            <label class="field" for="settingsSavedSelect">Saved timers
-              <select id="settingsSavedSelect"><option value="">No saved timers</option></select>
-            </label>
+            <div class="field saved-pick">
+              <label for="settingsSavedSelect">Saved timers</label>
+              <div class="saved-pick-row">
+                <select id="settingsSavedSelect"><option value="">No saved timers</option></select>
+                <button type="button" class="btn btn-icon btn-danger" id="settingsDeleteBtn" aria-label="Delete saved timer" title="Delete saved timer" disabled>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                </button>
+              </div>
+            </div>
           </div>
           <p class="hint" id="settingsLoadDesc"></p>
-          <div class="saved-actions">
-            <button type="button" class="btn" id="settingsLoadBtn">Load timer</button>
-            <button type="button" class="btn btn-danger" id="settingsDeleteBtn">Delete saved</button>
-          </div>
           <p class="hint" id="savedTimerStatus" aria-live="polite"></p>
         </div>
 
@@ -2403,7 +2416,6 @@ function setSettingsLocked(locked) {
   $('settingsFields').disabled = locked;
   $('timerExampleSelect').disabled = locked;
   $('timerSavedSelect').disabled = locked || !state.userTimers.length;
-  $('timerLoadBtn').disabled = locked;
   if ($('settingsDeleteBtn')) { $('settingsDeleteBtn').disabled = locked || !$('settingsSavedSelect').value; }
   $('settingsBtn').disabled = locked;
   $('settingsLockHint').hidden = !locked;
@@ -2594,12 +2606,10 @@ $('addSetBtn').addEventListener('click', addSet);
 $('addVarBtn').addEventListener('click', addCustomVar);
 $('addCueBtn').addEventListener('click', addCue);
 $('resetSpeechBtn').addEventListener('click', resetSpeech);
-$('timerExampleSelect').addEventListener('change', () => { pickLibraryTimer($('timerExampleSelect').value, 'example'); });
-$('timerSavedSelect').addEventListener('change', () => { pickLibraryTimer($('timerSavedSelect').value, 'saved'); });
-$('settingsExampleSelect').addEventListener('change', () => { pickLibraryTimer($('settingsExampleSelect').value, 'example'); });
-$('settingsSavedSelect').addEventListener('change', () => { pickLibraryTimer($('settingsSavedSelect').value, 'saved'); });
-$('timerLoadBtn').addEventListener('click', () => { loadSavedTimer(state.libraryPick); });
-$('settingsLoadBtn').addEventListener('click', () => { loadSavedTimer(state.libraryPick); });
+$('timerExampleSelect').addEventListener('change', () => { pickLibraryTimer($('timerExampleSelect').value); });
+$('timerSavedSelect').addEventListener('change', () => { pickLibraryTimer($('timerSavedSelect').value); });
+$('settingsExampleSelect').addEventListener('change', () => { pickLibraryTimer($('settingsExampleSelect').value); });
+$('settingsSavedSelect').addEventListener('change', () => { pickLibraryTimer($('settingsSavedSelect').value); });
 $('settingsDeleteBtn').addEventListener('click', () => {
   const timer = state.userTimers.find((t) => t.id === $('settingsSavedSelect').value);
   if (timer) { deleteSavedTimer(timer.id); }
@@ -2924,17 +2934,18 @@ function renderSavedTimers() {
   updateLoadDescription();
 }
 
-function pickLibraryTimer(id, kind) {
-  state.libraryPick = id || '';
-  if (kind === 'example') {
-    $('timerSavedSelect').value = '';
-    $('settingsSavedSelect').value = '';
-  } else {
-    $('timerExampleSelect').value = '';
-    $('settingsExampleSelect').value = '';
-  }
+function restoreLibraryPick() {
+  state.libraryPick = findLibraryTimer(state.loadedTimerId) ? state.loadedTimerId : '';
   syncLibrarySelects();
   updateLoadDescription();
+}
+
+function pickLibraryTimer(id) {
+  if (!id || id === state.loadedTimerId) {
+    restoreLibraryPick();
+    return;
+  }
+  loadSavedTimer(id);
 }
 
 function updateLoadDescription() {
@@ -2966,11 +2977,22 @@ function applyLoadedTimer(timer) {
 }
 
 function loadSavedTimer(id) {
-  if (!id) { setLibraryStatus('Choose a timer.'); return; }
-  if (settingsLocked()) { setLibraryStatus('Reset the workout before loading a timer.'); return; }
-  if (state.settingsDirty && !window.confirm('Load this timer and discard unsaved settings?')) { return; }
+  if (!id) { restoreLibraryPick(); return; }
+  if (settingsLocked()) {
+    setLibraryStatus('Reset the workout before loading a timer.');
+    restoreLibraryPick();
+    return;
+  }
+  if (state.settingsDirty && !window.confirm('Load this timer and discard unsaved settings?')) {
+    restoreLibraryPick();
+    return;
+  }
   const timer = findLibraryTimer(id);
-  if (!timer) { setLibraryStatus('That timer is not on this device.'); return; }
+  if (!timer) {
+    setLibraryStatus('That timer is not on this device.');
+    restoreLibraryPick();
+    return;
+  }
   applyLoadedTimer(timer);
 }
 
