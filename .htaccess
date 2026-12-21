@@ -1,0 +1,7 @@
+DirectoryIndex index.html interval-timer.html
+Options -Indexes
+
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+  AddType application/javascript .js
+</IfModule>

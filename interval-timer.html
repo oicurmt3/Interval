@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>Interval timer</title>
+<meta name="theme-color" content="#1f1f1f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Interval">
+<style>
+/* ---------- Design tokens ---------- */
+:root {
+  --bg: #e9e8e4;
+  --surface: #f6f5f2;
+  --text: #1f1f1f;
+  --muted: #53524e;
+  --border: #c4c2bb;
+  --ready: #8a5a00;
+  --exercise: #1e6a38;
+  --rest: #1f4e79;
+  --done: #3f3f3f;
+  --idle: #4a4945;
+  --danger: #8a1c1c;
+  --focus: #0b57d0;
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --radius: 14px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  line-height: 1.45;
+}
+
+.app {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--space-2);
+}
+
+h1 { font-size: 1.25rem; margin: 0 0 var(--space-2); }
+
+/* ---------- Stage (current phase) ---------- */
+.stage {
+  color: #ffffff;
+  background: var(--idle);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-2);
+  text-align: center;
+  transition: background-color 250ms ease;
+}
+.stage-ready { background: var(--ready); }
+.stage-exercise { background: var(--exercise); }
+.stage-rest { background: var(--rest); }
+.stage-done { background: var(--done); }
+
+.set-label { margin: 0; font-size: 1rem; }
+.set-name { margin: var(--space-1) 0 0; font-size: 1.4rem; font-weight: 700; overflow-wrap: anywhere; }
+.phase-label { margin: var(--space-1) 0 0; font-size: 2rem; font-weight: 700; }
+.big-time {
+  margin: 0;
+  font-size: clamp(6rem, 34vw, 11rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.next-up { margin: var(--space-1) 0 0; font-size: 1rem; }
+
+/* ---------- Progress bars ---------- */
+.bar {
+  height: 10px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 5px;
+  overflow: hidden;
+  margin-top: var(--space-2);
+}
+.bar-fill {
+  height: 100%;
+  width: calc(var(--p, 0) * 1%);
+  background: #ffffff;
+  transition: width 200ms linear;
+}
+.bar-overall { background: #bdbbb4; }
+.bar-overall .bar-fill { background: var(--text); }
+
+/* ---------- Stats ---------- */
+.stats {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-size: 0.95rem;
+}
+.stats p { margin: 0; }
+.stat-muted { color: var(--muted); text-align: right; }
+
+/* ---------- Controls ---------- */
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.btn {
+  min-height: 52px;
+  min-width: 44px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 200ms ease, border-color 200ms ease, transform 200ms ease;
+}
+.btn:hover { background: #ffffff; border-color: #8f8d85; }
+.btn:active { transform: scale(0.98); }
+.btn:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary { background: var(--text); color: #ffffff; border-color: var(--text); font-size: 1.1rem; }
+.btn-primary:hover { background: #3a3a3a; }
+.btn-next { font-size: 1.05rem; }
+.btn-small { min-height: 44px; padding: 0 var(--space-2); font-size: 0.95rem; }
+.btn-danger { color: var(--danger); }
+.controls-secondary { margin-top: var(--space-1); }
+.controls-secondary .btn { width: 100%; }
+.controls-secondary .btn + .btn, .controls-secondary .btn + .hint { margin-top: var(--space-1); }
+
+/* ---------- Settings ---------- */
+.settings {
+  margin-top: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-1) var(--space-2);
+}
+.settings summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.settings fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.settings-group { border-top: 1px solid var(--border); padding: var(--space-2) 0; }
+.settings-group-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-1); margin-bottom: var(--space-1); }
+.settings-group h2, .settings-group h3 { font-size: 1rem; margin: 0 0 var(--space-1); }
+.settings-group-head h2 { margin: 0; }
+.field-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); margin-bottom: var(--space-1); }
+.field-row-1 { grid-template-columns: 1fr; }
+.field-row-2 { grid-template-columns: repeat(2, 1fr); }
+.field { display: flex; flex-direction: column; font-size: 0.9rem; gap: 4px; }
+.field-wide { grid-column: 1 / -1; }
+input[type="number"], input[type="text"], select {
+  min-height: 44px;
+  font: inherit;
+  padding: 0 0.6rem;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--text);
+  width: 100%;
+}
+input[type="range"] { width: 100%; min-height: 44px; }
+.check { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-size: 1rem; }
+.check input { width: 24px; height: 24px; flex-shrink: 0; }
+.hint { color: var(--muted); font-size: 0.85rem; margin: var(--space-1) 0 0; }
+.add-row { margin-top: var(--space-1); }
+.add-row .btn { width: 100%; }
+
+/* Speech settings */
+.speech-box { margin-top: var(--space-2); border-top: 1px solid var(--border); }
+.cue-row { border-bottom: 1px dashed var(--border); padding: var(--space-1) 0; }
+.cue-row .field { margin-top: 2px; }
+.vars code, .hint code {
+  background: #e4e2dc;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+.range-val { font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>Interval timer</h1>
+
+  <!-- Current phase display -->
+  <section class="stage stage-idle" id="stage" aria-label="Current phase">
+    <p class="set-label" id="setLabel">Press Start</p>
+    <p class="set-name" id="setName" hidden></p>
+    <h2 class="phase-label" id="phaseLabel" aria-live="polite">Ready</h2>
+    <p class="big-time" id="phaseTime" role="timer" aria-live="off">30</p>
+    <div class="bar" aria-hidden="true"><div class="bar-fill" id="phaseBar"></div></div>
+    <p class="next-up" id="nextUp">Next: Exercise 30s</p>
+  </section>
+
+  <!-- Overall progress -->
+  <section aria-label="Workout progress">
+    <div class="bar bar-overall" aria-hidden="true"><div class="bar-fill" id="totalBar"></div></div>
+    <div class="stats">
+      <p id="totalRemaining">Left: 30:30</p>
+      <p class="stat-muted" id="summary"></p>
+    </div>
+  </section>
+
+  <!-- Main controls -->
+  <div class="controls">
+    <button type="button" class="btn" id="prevBtn" aria-label="Previous step" disabled>Back</button>
+    <button type="button" class="btn btn-primary" id="startBtn">Start</button>
+    <button type="button" class="btn btn-next" id="nextBtn" aria-label="Next step">Next</button>
+  </div>
+  <div class="controls-secondary">
+    <button type="button" class="btn" id="resetBtn">Reset</button>
+    <button type="button" class="btn" id="installBtn" hidden>Install app</button>
+    <p class="hint" id="installHint" hidden>To install on iPhone or iPad: tap Share, then Add to Home Screen.</p>
+  </div>
+
+  <!-- Settings -->
+  <details class="settings" id="settingsBox" open>
+    <summary>Settings</summary>
+    <fieldset id="settingsFields">
+      <legend class="hint">Settings lock while a workout is running. Press Reset to change them.</legend>
+
+      <div class="settings-group">
+        <div class="settings-group-head"><h2>Get ready</h2></div>
+        <div class="field-row">
+          <label class="field" for="readyS">Seconds
+            <input type="number" id="readyS" inputmode="numeric" min="0" max="600">
+          </label>
+        </div>
+      </div>
+
+      <!-- Set groups are built by renderSetInputs() -->
+      <div id="setsContainer"></div>
+
+      <div class="add-row">
+        <button type="button" class="btn" id="addSetBtn">Add set</button>
+        <p class="hint">Each set repeats exercise then rest until its minutes are used up. A new set copies the last one's times.</p>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-head"><h2>Audio</h2></div>
+        <label class="check" for="optVoice"><input type="checkbox" id="optVoice"> Spoken cues</label>
+        <label class="check" for="optSound"><input type="checkbox" id="optSound"> Beep every second</label>
+        <label class="check" for="optSkipRest"><input type="checkbox" id="optSkipRest"> Skip the final rest</label>
+        <label class="check" for="optWake"><input type="checkbox" id="optWake"> Keep the screen on during a workout</label>
+        <p class="hint" id="wakeHint" hidden>This browser cannot keep the screen on. Turn off auto-lock in your device settings while you train.</p>
+        <div class="field-row field-row-1">
+          <label class="field" for="optVolume">Beep volume: <span class="range-val" id="optVolumeVal"></span>
+            <input type="range" id="optVolume" min="0.1" max="1" step="0.1">
+          </label>
+          <label class="field" for="optDuck">Beep level while spoken cues are on: <span class="range-val" id="optDuckVal"></span>
+            <input type="range" id="optDuck" min="0.1" max="1" step="0.1">
+          </label>
+        </div>
+        <p class="hint">The beep is one identical tick every second. It never changes rhythm or pitch.</p>
+      </div>
+
+      <!-- Speech customisation (built partly by renderSpeechInputs()) -->
+      <details class="speech-box" id="speechBox">
+        <summary>Speech</summary>
+
+        <div class="settings-group">
+          <h3>Voice</h3>
+          <div class="field-row field-row-2">
+            <label class="field field-wide" for="voiceSelect">Voice
+              <select id="voiceSelect"><option value="">Automatic (Australian English first)</option></select>
+            </label>
+            <label class="field field-wide" for="speechLang">Language code override (blank = automatic)
+              <input type="text" id="speechLang" maxlength="20" placeholder="en-AU" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field" for="speechRate">Speed: <span class="range-val" id="speechRateVal"></span>
+              <input type="range" id="speechRate" min="0.5" max="2" step="0.05">
+            </label>
+            <label class="field" for="speechPitch">Pitch: <span class="range-val" id="speechPitchVal"></span>
+              <input type="range" id="speechPitch" min="0" max="2" step="0.1">
+            </label>
+            <label class="field field-wide" for="speechVolume">Speech volume: <span class="range-val" id="speechVolumeVal"></span>
+              <input type="range" id="speechVolume" min="0.1" max="1" step="0.1">
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h3>Timing</h3>
+          <div class="field-row">
+            <label class="field" for="warnSec">Warning at (s left)
+              <input type="number" id="warnSec" inputmode="numeric" min="1" max="120">
+            </label>
+            <label class="field" for="countdownSec">Countdown from (0 = off)
+              <input type="number" id="countdownSec" inputmode="numeric" min="0" max="30">
+            </label>
+            <label class="field" for="halfwayMin">Halfway only if step is at least (s)
+              <input type="number" id="halfwayMin" inputmode="numeric" min="2" max="600">
+            </label>
+          </div>
+          <p class="hint">These times control the spoken cues only. The beep ticks once every second regardless.</p>
+        </div>
+
+        <div class="settings-group">
+          <h3>Spoken names</h3>
+          <div class="field-row">
+            <label class="field" for="nameReady">Ready
+              <input type="text" id="nameReady" maxlength="40" autocomplete="off">
+            </label>
+            <label class="field" for="nameExercise">Exercise
+              <input type="text" id="nameExercise" maxlength="40" autocomplete="off">
+            </label>
+            <label class="field" for="nameRest">Rest
+              <input type="text" id="nameRest" maxlength="40" autocomplete="off">
+            </label>
+          </div>
+          <p class="hint">Used by <code>{phase}</code> and <code>{next}</code> in the phrases below.</p>
+        </div>
+
+        <div class="settings-group">
+          <h3>Phrases</h3>
+          <p class="hint vars">Variables you can use in any phrase:
+            <code>{set}</code> current set number,
+            <code>{sets}</code> total sets,
+            <code>{setName}</code> name of the current set (or "Set 1" etc. if left blank),
+            <code>{cycle}</code> current cycle in the set,
+            <code>{cycles}</code> cycles in the set,
+            <code>{phase}</code> name of this step,
+            <code>{duration}</code> length of this step in seconds,
+            <code>{next}</code> name of the next step,
+            <code>{nextDuration}</code> length of the next step in seconds,
+            <code>{seconds}</code> or <code>{n}</code> seconds left in this step,
+            <code>{timeLeft}</code> time left in the workout.
+            Untick a phrase to keep that moment silent. A blank phrase is also silent.</p>
+          <div id="cueContainer"></div>
+        </div>
+
+        <div class="add-row">
+          <button type="button" class="btn" id="resetSpeechBtn">Reset speech to defaults</button>
+        </div>
+      </details>
+    </fieldset>
+  </details>
+</main>
+
+<script>
+'use strict';
+
+/* ================================================================
+   Interval timer
+   - Sets are a list: each has a name, minutes, exercise seconds and rest seconds.
+   - Beep: one identical short tick every second (never changes rhythm).
+     Its level drops when spoken cues are on so speech stays clear.
+   - Speech: every phrase, the voice and the timing are editable.
+   ================================================================ */
+
+const STORAGE_KEY = 'intervalTimer.settings.v3';
+const TICK_MS = 50; /* polling interval; keeps the beep within about 50 ms of each second */
+const MAX_SETS = 20;
+const LABELS = { ready: 'Ready', exercise: 'Exercise', rest: 'Rest' };
+
+/* Every spoken moment: [key, label shown in settings, default phrase] */
+const CUE_DEFS = [
+  ['readyStart', 'Start of Ready', 'Get ready'],
+  ['exerciseStartFirst', 'First exercise of each set', '{setName}. {phase}'],
+  ['exerciseStart', 'Every other exercise start', 'Exercise'],
+  ['restStart', 'Start of rest', 'Rest'],
+  ['halfway', 'Halfway through a step', 'Halfway'],
+  ['warnNextExercise', 'Warning before an exercise starts', '{seconds} seconds. {next} next'],
+  ['warnGeneric', 'Warning before a rest starts', '{seconds} seconds'],
+  ['warnFinish', 'Warning before the workout ends', '{seconds} seconds. Finish'],
+  ['countdown', 'Countdown, said every second', '{n}'],
+  ['finish', 'Workout complete', 'Workout complete. Well done']
+];
+
+/* Build the default speech settings from CUE_DEFS */
+function defaultSpeech() {
+  const cues = {};
+  CUE_DEFS.forEach((d) => { cues[d[0]] = { on: true, text: d[2] }; });
+  return {
+    voiceName: '',
+    lang: '',
+    rate: 1.05,
+    pitch: 1,
+    volume: 0.8,
+    warnSec: 10,
+    countdownSec: 5,
+    halfwayMin: 12,
+    names: { ready: 'Ready', exercise: 'Exercise', rest: 'Rest' },
+    cues: cues
+  };
+}
+
+/* Default settings: Ready 30; Set 1 = 15 min 30/30; Set 2 = 15 min 30/60 */
+function defaultSettings() {
+  return {
+    readyS: 30,
+    sets: [
+      { name: '', min: 15, ex: 30, rest: 30 },
+      { name: '', min: 15, ex: 30, rest: 60 }
+    ],
+    voice: true, sound: true, skipFinalRest: false, wake: true,
+    volume: 0.8,
+    duck: 0.4,
+    speech: defaultSpeech()
+  };
+}
+
+/* Runtime state */
+const state = {
+  settings: defaultSettings(),
+  phases: [],
+  totalSec: 0,
+  setCount: 0,
+  started: false,
+  running: false,
+  finished: false,
+  accumulatedMs: 0,
+  startedAt: 0,
+  idx: -1,
+  lastWhole: null,
+  timerId: null,
+  audioCtx: null,
+  wakeLock: null,
+  voices: [],
+  activeBeeps: new Set(),
+  installEvent: null
+};
+
+/* Short DOM helper */
+const $ = (id) => document.getElementById(id);
+
+/* ---------------- Number helpers ---------------- */
+
+/* Clamp an integer to a range, falling back to a default */
+function clampInt(value, min, max, fallback) {
+  const n = parseInt(value, 10);
+  if (Number.isNaN(n)) { return fallback; }
+  return Math.min(max, Math.max(min, n));
+}
+
+/* Clamp a decimal to a range, falling back to a default */
+function clampNum(value, min, max, fallback) {
+  const n = parseFloat(value);
+  if (Number.isNaN(n)) { return fallback; }
+  return Math.min(max, Math.max(min, n));
+}
+
+/* ---------------- Settings: load, save, read ---------------- */
+
+/* Check and clean one set object */
+function cleanSet(s) {
+  return {
+    name: (s && typeof s.name === 'string') ? s.name.slice(0, 40) : '',
+    min: clampInt(s && s.min, 1, 120, 15),
+    ex: clampInt(s && s.ex, 1, 600, 30),
+    rest: clampInt(s && s.rest, 0, 600, 30)
+  };
+}
+
+/* Merge saved speech settings into the defaults (type-checked field by field) */
+function mergeSpeech(target, sp) {
+  if (!sp || typeof sp !== 'object') { return; }
+  target.rate = clampNum(sp.rate, 0.5, 2, target.rate);
+  target.pitch = clampNum(sp.pitch, 0, 2, target.pitch);
+  target.volume = clampNum(sp.volume, 0.1, 1, target.volume);
+  target.warnSec = clampInt(sp.warnSec, 1, 120, target.warnSec);
+  target.countdownSec = clampInt(sp.countdownSec, 0, 30, target.countdownSec);
+  target.halfwayMin = clampInt(sp.halfwayMin, 2, 600, target.halfwayMin);
+  if (typeof sp.voiceName === 'string') { target.voiceName = sp.voiceName.slice(0, 200); }
+  if (typeof sp.lang === 'string') { target.lang = sp.lang.slice(0, 20); }
+  if (sp.names && typeof sp.names === 'object') {
+    ['ready', 'exercise', 'rest'].forEach((k) => {
+      if (typeof sp.names[k] === 'string') { target.names[k] = sp.names[k].slice(0, 40); }
+    });
+  }
+  if (sp.cues && typeof sp.cues === 'object') {
+    CUE_DEFS.forEach((d) => {
+      const c = sp.cues[d[0]];
+      if (c && typeof c.on === 'boolean' && typeof c.text === 'string') {
+        target.cues[d[0]] = { on: c.on, text: c.text.slice(0, 200) };
+      }
+    });
+  }
+}
+
+/* Load saved settings from localStorage (safe against bad JSON) */
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) { return; }
+    const saved = JSON.parse(raw);
+    if (!saved || typeof saved !== 'object') { return; }
+    const s = state.settings;
+    s.readyS = clampInt(saved.readyS, 0, 600, s.readyS);
+    s.volume = clampNum(saved.volume, 0.1, 1, s.volume);
+    s.duck = clampNum(saved.duck, 0.1, 1, s.duck);
+    ['voice', 'sound', 'skipFinalRest', 'wake'].forEach((k) => { if (typeof saved[k] === 'boolean') { s[k] = saved[k]; } });
+    if (Array.isArray(saved.sets) && saved.sets.length > 0) {
+      s.sets = saved.sets.slice(0, MAX_SETS).map(cleanSet);
+    }
+    mergeSpeech(s.speech, saved.speech);
+  } catch (err) {
+    console.warn('Could not load settings', err);
+  }
+}
+
+/* Save settings to localStorage */
+function saveSettings() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.settings));
+  } catch (err) {
+    console.warn('Could not save settings', err);
+  }
+}
+
+/* Build the input groups for every set (called when sets are added or removed) */
+function renderSetInputs() {
+  const box = $('setsContainer');
+  box.textContent = '';
+  const count = state.settings.sets.length;
+
+  state.settings.sets.forEach((set, i) => {
+    const group = document.createElement('div');
+    group.className = 'settings-group';
+
+    /* Heading row with remove button (hidden when only one set remains) */
+    const head = document.createElement('div');
+    head.className = 'settings-group-head';
+    const h = document.createElement('h2');
+    h.textContent = 'Set ' + (i + 1);
+    head.appendChild(h);
+    if (count > 1) {
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'btn btn-small btn-danger';
+      rm.textContent = 'Remove';
+      rm.setAttribute('aria-label', 'Remove set ' + (i + 1));
+      rm.dataset.remove = String(i);
+      head.appendChild(rm);
+    }
+    group.appendChild(head);
+
+    /* Name field (shown on screen and available to speech as {setName}) */
+    const nameRow = document.createElement('div');
+    nameRow.className = 'field-row field-row-1';
+    const nameLabel = document.createElement('label');
+    nameLabel.className = 'field';
+    nameLabel.setAttribute('for', 'set' + i + 'Name');
+    nameLabel.appendChild(document.createTextNode('Name (optional, for example Squats)'));
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.id = 'set' + i + 'Name';
+    nameInput.maxLength = 40;
+    nameInput.autocomplete = 'off';
+    nameLabel.appendChild(nameInput);
+    nameRow.appendChild(nameLabel);
+    group.appendChild(nameRow);
+
+    /* Three number fields: minutes, exercise, rest */
+    const row = document.createElement('div');
+    row.className = 'field-row';
+    [['Min', 'Minutes', 1, 120], ['Ex', 'Exercise (s)', 1, 600], ['Rest', 'Rest (s)', 0, 600]].forEach((f) => {
+      const label = document.createElement('label');
+      label.className = 'field';
+      label.setAttribute('for', 'set' + i + f[0]);
+      label.appendChild(document.createTextNode(f[1]));
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.id = 'set' + i + f[0];
+      input.setAttribute('inputmode', 'numeric');
+      input.min = String(f[2]);
+      input.max = String(f[3]);
+      label.appendChild(input);
+      row.appendChild(label);
+    });
+    group.appendChild(row);
+    box.appendChild(group);
+  });
+
+  $('addSetBtn').disabled = count >= MAX_SETS;
+  writeSetValues();
+}
+
+/* Build one row per spoken phrase: an on/off tick and a text box */
+function renderSpeechInputs() {
+  const box = $('cueContainer');
+  box.textContent = '';
+  CUE_DEFS.forEach((d) => {
+    const row = document.createElement('div');
+    row.className = 'cue-row';
+
+    const tickLabel = document.createElement('label');
+    tickLabel.className = 'check';
+    tickLabel.setAttribute('for', 'cueOn_' + d[0]);
+    const tick = document.createElement('input');
+    tick.type = 'checkbox';
+    tick.id = 'cueOn_' + d[0];
+    tickLabel.appendChild(tick);
+    tickLabel.appendChild(document.createTextNode(' ' + d[1]));
+    row.appendChild(tickLabel);
+
+    const textLabel = document.createElement('label');
+    textLabel.className = 'field';
+    textLabel.setAttribute('for', 'cueText_' + d[0]);
+    textLabel.appendChild(document.createTextNode('Phrase'));
+    const text = document.createElement('input');
+    text.type = 'text';
+    text.id = 'cueText_' + d[0];
+    text.maxLength = 200;
+    text.autocomplete = 'off';
+    textLabel.appendChild(text);
+    row.appendChild(textLabel);
+
+    box.appendChild(row);
+  });
+}
+
+/* Put the stored set values into the existing set inputs */
+function writeSetValues() {
+  state.settings.sets.forEach((set, i) => {
+    $('set' + i + 'Name').value = set.name;
+    $('set' + i + 'Min').value = set.min;
+    $('set' + i + 'Ex').value = set.ex;
+    $('set' + i + 'Rest').value = set.rest;
+  });
+}
+
+/* Show the current value next to each slider */
+function updateRangeLabels() {
+  $('optVolumeVal').textContent = Math.round(parseFloat($('optVolume').value) * 100) + '%';
+  $('optDuckVal').textContent = Math.round(parseFloat($('optDuck').value) * 100) + '%';
+  $('speechRateVal').textContent = parseFloat($('speechRate').value).toFixed(2) + 'x';
+  $('speechPitchVal').textContent = parseFloat($('speechPitch').value).toFixed(1);
+  $('speechVolumeVal').textContent = Math.round(parseFloat($('speechVolume').value) * 100) + '%';
+}
+
+/* Push stored settings into the form inputs */
+function writeInputs() {
+  const s = state.settings;
+  const sp = s.speech;
+  $('readyS').value = s.readyS;
+  $('optVoice').checked = s.voice;
+  $('optSound').checked = s.sound;
+  $('optSkipRest').checked = s.skipFinalRest;
+  $('optWake').checked = s.wake;
+  $('optVolume').value = s.volume;
+  $('optDuck').value = s.duck;
+  writeSetValues();
+
+  $('speechLang').value = sp.lang;
+  $('speechRate').value = sp.rate;
+  $('speechPitch').value = sp.pitch;
+  $('speechVolume').value = sp.volume;
+  $('warnSec').value = sp.warnSec;
+  $('countdownSec').value = sp.countdownSec;
+  $('halfwayMin').value = sp.halfwayMin;
+  $('nameReady').value = sp.names.ready;
+  $('nameExercise').value = sp.names.exercise;
+  $('nameRest').value = sp.names.rest;
+  CUE_DEFS.forEach((d) => {
+    $('cueOn_' + d[0]).checked = sp.cues[d[0]].on;
+    $('cueText_' + d[0]).value = sp.cues[d[0]].text;
+  });
+  if (Array.prototype.some.call($('voiceSelect').options, (o) => o.value === sp.voiceName)) {
+    $('voiceSelect').value = sp.voiceName;
+  }
+  updateRangeLabels();
+}
+
+/* Read and validate the form inputs into state.settings */
+function readInputs() {
+  const s = state.settings;
+  const sp = s.speech;
+  s.readyS = clampInt($('readyS').value, 0, 600, 30);
+  s.sets = s.sets.map((old, i) => ({
+    name: $('set' + i + 'Name').value.slice(0, 40),
+    min: clampInt($('set' + i + 'Min').value, 1, 120, old.min),
+    ex: clampInt($('set' + i + 'Ex').value, 1, 600, old.ex),
+    rest: clampInt($('set' + i + 'Rest').value, 0, 600, old.rest)
+  }));
+  s.voice = $('optVoice').checked;
+  s.sound = $('optSound').checked;
+  s.skipFinalRest = $('optSkipRest').checked;
+  s.wake = $('optWake').checked;
+  s.volume = clampNum($('optVolume').value, 0.1, 1, 0.8);
+  s.duck = clampNum($('optDuck').value, 0.1, 1, 0.4);
+
+  sp.voiceName = $('voiceSelect').value;
+  sp.lang = $('speechLang').value.trim().slice(0, 20);
+  sp.rate = clampNum($('speechRate').value, 0.5, 2, 1.05);
+  sp.pitch = clampNum($('speechPitch').value, 0, 2, 1);
+  sp.volume = clampNum($('speechVolume').value, 0.1, 1, 0.8);
+  sp.warnSec = clampInt($('warnSec').value, 1, 120, 10);
+  sp.countdownSec = clampInt($('countdownSec').value, 0, 30, 5);
+  sp.halfwayMin = clampInt($('halfwayMin').value, 2, 600, 12);
+  sp.names.ready = $('nameReady').value.slice(0, 40);
+  sp.names.exercise = $('nameExercise').value.slice(0, 40);
+  sp.names.rest = $('nameRest').value.slice(0, 40);
+  CUE_DEFS.forEach((d) => {
+    sp.cues[d[0]] = { on: $('cueOn_' + d[0]).checked, text: $('cueText_' + d[0]).value.slice(0, 200) };
+  });
+
+  writeInputs();
+  saveSettings();
+}
+
+/* Put all speech settings back to their defaults */
+function resetSpeech() {
+  state.settings.speech = defaultSpeech();
+  saveSettings();
+  writeInputs();
+}
+
+/* Add a set that copies the last one's times (name starts blank) */
+function addSet() {
+  readInputs();
+  const sets = state.settings.sets;
+  if (sets.length >= MAX_SETS) { return; }
+  sets.push(Object.assign({}, sets[sets.length - 1], { name: '' }));
+  saveSettings();
+  renderSetInputs();
+  if (!state.started) { buildPhases(); render(); }
+}
+
+/* Remove a set by index (always keeps at least one) */
+function removeSet(index) {
+  readInputs();
+  const sets = state.settings.sets;
+  if (sets.length <= 1) { return; }
+  sets.splice(index, 1);
+  saveSettings();
+  renderSetInputs();
+  if (!state.started) { buildPhases(); render(); }
+}
+
+/* ---------------- Phase list ---------------- */
+
+/* Build the ordered list of phases from the settings */
+function buildPhases() {
+  const s = state.settings;
+  const phases = [];
+  let t = 0;
+
+  /* Append one phase (skipped when its duration is 0) */
+  const add = (type, dur, set, cycle, cycles, setName) => {
+    if (dur <= 0) { return; }
+    phases.push({ type: type, dur: dur, startSec: t, set: set, cycle: cycle, cycles: cycles, setName: setName });
+    t += dur;
+  };
+
+  add('ready', s.readyS, 0, 0, 0, '');
+
+  /* Each set repeats exercise + rest for as many whole cycles as fit in its minutes */
+  s.sets.forEach((cfg, i) => {
+    const cycles = Math.max(1, Math.floor((cfg.min * 60) / (cfg.ex + cfg.rest)));
+    const name = (cfg.name || '').trim();
+    for (let c = 1; c <= cycles; c += 1) {
+      add('exercise', cfg.ex, i + 1, c, cycles, name);
+      add('rest', cfg.rest, i + 1, c, cycles, name);
+    }
+  });
+
+  /* Optionally drop the very last rest */
+  if (s.skipFinalRest && phases.length && phases[phases.length - 1].type === 'rest') {
+    phases.pop();
+    t = phases.length ? phases[phases.length - 1].startSec + phases[phases.length - 1].dur : 0;
+  }
+
+  state.phases = phases;
+  state.totalSec = t;
+  state.setCount = s.sets.length;
+}
+
+/* Find which phase a given elapsed time falls in (phases.length means finished) */
+function findPhaseIndex(sec) {
+  for (let i = 0; i < state.phases.length; i += 1) {
+    const p = state.phases[i];
+    if (sec < p.startSec + p.dur) { return i; }
+  }
+  return state.phases.length;
+}
+
+/* Format seconds as m:ss */
+function fmt(totalSec) {
+  const s = Math.max(0, Math.ceil(totalSec));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+/* Format seconds as words for speech, e.g. "2 minutes 5 seconds" */
+function spokenTime(totalSec) {
+  const s = Math.max(0, Math.ceil(totalSec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  const parts = [];
+  if (m > 0) { parts.push(m + (m === 1 ? ' minute' : ' minutes')); }
+  if (r > 0 || m === 0) { parts.push(r + (r === 1 ? ' second' : ' seconds')); }
+  return parts.join(' ');
+}
+
+/* ---------------- Audio: beep and speech ---------------- */
+
+/* Create or resume the audio context (must run from a user gesture) */
+function ensureAudio() {
+  try {
+    if (!state.audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) { state.audioCtx = new AC(); }
+    }
+    if (state.audioCtx && state.audioCtx.state === 'suspended') { state.audioCtx.resume(); }
+  } catch (err) {
+    console.warn('Audio unavailable', err);
+  }
+}
+
+/* The one and only beep: same pitch and length every second.
+   Quieter when spoken cues are on, so speech stays clear. */
+function beepTick() {
+  const ctx = state.audioCtx;
+  const s = state.settings;
+  if (!s.sound || !ctx) { return; }
+  try {
+    const level = s.volume * 0.6 * (s.voice ? s.duck : 1);
+    const t0 = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(Math.max(level, 0.0002), t0 + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + 0.11);
+    const beep = { osc: osc, gain: gain };
+    state.activeBeeps.add(beep);
+    osc.onended = () => { state.activeBeeps.delete(beep); };
+  } catch (err) {
+    console.warn('Beep failed', err);
+  }
+}
+
+/* Stop every beep that is sounding or scheduled, right now */
+function stopAllBeeps() {
+  state.activeBeeps.forEach((b) => {
+    b.osc.onended = null;
+    try { b.osc.stop(0); } catch (err) { /* already stopped */ }
+    try { b.osc.disconnect(); } catch (err) { /* already disconnected */ }
+    try { b.gain.disconnect(); } catch (err) { /* already disconnected */ }
+  });
+  state.activeBeeps.clear();
+}
+
+/* Silence everything: beeps, speech and the audio engine itself */
+function haltAudio() {
+  stopAllBeeps();
+  try {
+    if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); }
+  } catch (err) { /* ignore */ }
+  try {
+    if (state.audioCtx && state.audioCtx.state === 'running') { state.audioCtx.suspend(); }
+  } catch (err) { /* ignore */ }
+}
+
+/* Pick the chosen voice, else one matching the language override, else Australian English, else any English */
+function pickVoice() {
+  const list = state.voices;
+  const sp = state.settings.speech;
+  if (sp.voiceName) {
+    const named = list.find((v) => v.name === sp.voiceName);
+    if (named) { return named; }
+  }
+  if (sp.lang) {
+    const want = sp.lang.toLowerCase();
+    const match = list.find((v) => v.lang.toLowerCase() === want) || list.find((v) => v.lang.toLowerCase().startsWith(want.split('-')[0]));
+    if (match) { return match; }
+  }
+  return list.find((v) => v.lang === 'en-AU') || list.find((v) => /^en/i.test(v.lang)) || null;
+}
+
+/* Speak text, cutting off anything still being spoken so cues stay on time */
+function speak(text) {
+  if (!state.settings.voice || !('speechSynthesis' in window)) { return; }
+  try {
+    const sp = state.settings.speech;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const voice = pickVoice();
+    if (voice) { u.voice = voice; }
+    u.lang = sp.lang || (voice ? voice.lang : 'en-AU');
+    u.rate = sp.rate;
+    u.pitch = sp.pitch;
+    u.volume = sp.volume;
+    window.speechSynthesis.speak(u);
+  } catch (err) {
+    console.warn('Speech failed', err);
+  }
+}
+
+/* Replace {variables} in a phrase; unknown names become empty */
+function fillTemplate(text, vars) {
+  return text.replace(/\{(\w+)\}/g, (m, key) => (Object.prototype.hasOwnProperty.call(vars, key) ? String(vars[key]) : ''));
+}
+
+/* Build the variable values available to phrases */
+function cueVars(p, next, whole) {
+  const names = state.settings.speech.names;
+  const left = Math.max(0, state.totalSec - getElapsedSec());
+  let setName = '';
+  if (p && p.set > 0) { setName = p.setName || ('Set ' + p.set); }
+  return {
+    set: p ? p.set : state.setCount,
+    sets: state.setCount,
+    setName: setName,
+    cycle: p ? p.cycle : '',
+    cycles: p ? p.cycles : '',
+    phase: p ? names[p.type] : '',
+    duration: p ? p.dur : '',
+    next: next ? names[next.type] : '',
+    nextDuration: next ? next.dur : '',
+    seconds: whole === undefined ? '' : whole,
+    n: whole === undefined ? '' : whole,
+    timeLeft: spokenTime(left)
+  };
+}
+
+/* Speak one named cue if it is switched on and not blank */
+function speakCue(key, vars) {
+  const cue = state.settings.speech.cues[key];
+  if (!cue || !cue.on) { return; }
+  const text = fillTemplate(cue.text, vars).replace(/\s+/g, ' ').trim();
+  if (text) { speak(text); }
+}
+
+/* Fill the voice drop-down with every installed voice (English first) */
+function populateVoices() {
+  if (!('speechSynthesis' in window)) { return; }
+  state.voices = window.speechSynthesis.getVoices().slice();
+  const rank = (v) => (v.lang === 'en-AU' ? 0 : (/^en/i.test(v.lang) ? 1 : 2));
+  state.voices.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+  const sel = $('voiceSelect');
+  const current = state.settings.speech.voiceName;
+  sel.length = 1;
+  state.voices.forEach((v) => {
+    const opt = document.createElement('option');
+    opt.value = v.name;
+    opt.textContent = v.name + ' (' + v.lang + ')';
+    sel.appendChild(opt);
+  });
+  if (Array.prototype.some.call(sel.options, (o) => o.value === current)) { sel.value = current; }
+}
+
+/* ---------------- Screen wake lock ---------------- */
+
+/* Ask the browser to keep the screen on while running */
+async function requestWakeLock() {
+  try {
+    if (state.settings.wake && 'wakeLock' in navigator && !state.wakeLock) {
+      state.wakeLock = await navigator.wakeLock.request('screen');
+      state.wakeLock.addEventListener('release', () => { state.wakeLock = null; });
+    }
+  } catch (err) {
+    console.warn('Wake lock unavailable', err);
+  }
+}
+
+/* Release the wake lock */
+function releaseWakeLock() {
+  try {
+    if (state.wakeLock) { state.wakeLock.release(); state.wakeLock = null; }
+  } catch (err) {
+    console.warn('Wake lock release failed', err);
+  }
+}
+
+/* ---------------- Timing and cues ---------------- */
+
+/* Elapsed workout time in seconds, excluding paused time */
+function getElapsedSec() {
+  const live = state.running ? performance.now() - state.startedAt : 0;
+  return (state.accumulatedMs + live) / 1000;
+}
+
+/* Fired once when a new phase begins: spoken cue (the beep is handled in tick) */
+function onPhaseStart(p, next) {
+  const vars = cueVars(p, next, p.dur);
+  if (p.type === 'ready') {
+    speakCue('readyStart', vars);
+  } else if (p.type === 'exercise') {
+    speakCue(p.cycle === 1 ? 'exerciseStartFirst' : 'exerciseStart', vars);
+  } else {
+    speakCue('restStart', vars);
+  }
+}
+
+/* Fired when the whole-seconds-remaining value changes inside a phase (speech only) */
+function onSecondChange(p, whole, next) {
+  const sp = state.settings.speech;
+  const vars = cueVars(p, next, whole);
+
+  /* Countdown, every second down to 1 */
+  if (sp.countdownSec > 0 && whole >= 1 && whole <= sp.countdownSec) {
+    speakCue('countdown', vars);
+    return;
+  }
+  /* Warning (also "before exercise starts" when the next step is exercise) */
+  if (whole === sp.warnSec && p.dur > sp.warnSec) {
+    if (!next) { speakCue('warnFinish', vars); }
+    else if (next.type === 'exercise') { speakCue('warnNextExercise', vars); }
+    else { speakCue('warnGeneric', vars); }
+    return;
+  }
+  /* Halfway */
+  if (p.dur >= sp.halfwayMin && whole === Math.round(p.dur / 2)) {
+    speakCue('halfway', vars);
+  }
+}
+
+/* Main loop: work out the phase, beep once per second, fire cues, redraw */
+function tick() {
+  if (!state.running) { return; }
+  const sec = getElapsedSec();
+  if (sec >= state.totalSec) { finish(); return; }
+
+  const i = findPhaseIndex(sec);
+  const p = state.phases[i];
+  const next = state.phases[i + 1] || null;
+  if (i !== state.idx) {
+    state.idx = i;
+    state.lastWhole = null;
+    beepTick(); /* the new phase starts on a second boundary */
+    onPhaseStart(p, next);
+  }
+
+  const remaining = p.startSec + p.dur - sec;
+  const whole = Math.ceil(remaining);
+  if (whole !== state.lastWhole) {
+    const first = state.lastWhole === null;
+    state.lastWhole = whole;
+    if (!first) { beepTick(); }
+    if (whole < p.dur) { onSecondChange(p, whole, next); }
+  }
+  render();
+}
+
+/* End of workout */
+function finish() {
+  state.running = false;
+  state.finished = true;
+  clearInterval(state.timerId);
+  releaseWakeLock();
+  beepTick(); /* final tick on the last second boundary */
+  speakCue('finish', cueVars(null, null, undefined));
+  setSettingsLocked(false);
+  render();
+}
+
+/* ---------------- Controls ---------------- */
+
+/* Start a fresh workout or resume a paused one */
+function start() {
+  ensureAudio();
+  if (!state.started || state.finished) {
+    buildPhases();
+    state.accumulatedMs = 0;
+    state.idx = -1;
+    state.lastWhole = null;
+    state.finished = false;
+  }
+  state.started = true;
+  state.running = true;
+  state.startedAt = performance.now();
+  clearInterval(state.timerId);
+  state.timerId = setInterval(tick, TICK_MS);
+  requestWakeLock();
+  setSettingsLocked(true);
+  tick(); /* run inside the click so speech is allowed on phones */
+}
+
+/* Pause the workout */
+function pause() {
+  state.accumulatedMs = getElapsedSec() * 1000;
+  state.running = false;
+  clearInterval(state.timerId);
+  haltAudio(); /* beeps and speech stop at once; the screen stays on while paused */
+  render();
+}
+
+/* Jump to the next (dir = 1) or previous (dir = -1) step */
+function skip(dir) {
+  /* From idle, Next starts the workout, then moves on from the first step */
+  if (!state.started || state.finished) {
+    if (dir < 0) { return; }
+    start();
+  }
+  const sec = getElapsedSec();
+  const cur = Math.min(findPhaseIndex(sec), state.phases.length - 1);
+  let target;
+  if (dir > 0) {
+    target = cur + 1;
+  } else {
+    /* Back restarts the current step if it is well underway, else goes to the previous one */
+    target = (sec - state.phases[cur].startSec > 2) ? cur : Math.max(0, cur - 1);
+  }
+  if (target >= state.phases.length) { finish(); return; }
+  state.accumulatedMs = state.phases[target].startSec * 1000;
+  state.startedAt = performance.now();
+  state.idx = -1;
+  state.lastWhole = null;
+  if (state.running) { tick(); } else { render(); }
+}
+
+/* Stop everything and return to the idle screen */
+function reset() {
+  state.running = false;
+  state.started = false;
+  state.finished = false;
+  state.accumulatedMs = 0;
+  state.idx = -1;
+  state.lastWhole = null;
+  clearInterval(state.timerId);
+  haltAudio();
+  releaseWakeLock();
+  setSettingsLocked(false);
+  buildPhases();
+  render();
+}
+
+/* Lock or unlock the settings form */
+function setSettingsLocked(locked) {
+  $('settingsFields').disabled = locked;
+}
+
+/* ---------------- Rendering ---------------- */
+
+/* Update the whole screen from the current state */
+function render() {
+  const sec = getElapsedSec();
+  const stage = $('stage');
+  let cls = 'stage-idle';
+  let label;
+  let timeTxt;
+  let setTxt;
+  let nextTxt;
+  let nameTxt = '';
+  let phasePct = 0;
+
+  if (state.finished) {
+    cls = 'stage-done';
+    label = 'Finished';
+    timeTxt = '0';
+    setTxt = 'Workout complete';
+    nextTxt = '';
+    phasePct = 100;
+  } else {
+    const i = Math.min(findPhaseIndex(sec), state.phases.length - 1);
+    const p = state.phases[i];
+    const remaining = Math.max(0, p.startSec + p.dur - sec);
+    cls = state.started ? 'stage-' + p.type : 'stage-idle';
+    label = LABELS[p.type];
+    timeTxt = String(Math.ceil(remaining));
+    phasePct = ((p.dur - remaining) / p.dur) * 100;
+    nameTxt = state.started ? p.setName : '';
+    if (!state.started) { setTxt = 'Press Start'; }
+    else if (p.type === 'ready') { setTxt = 'Get ready'; }
+    else { setTxt = 'Set ' + p.set + ' of ' + state.setCount + ' - cycle ' + p.cycle + ' of ' + p.cycles; }
+    if (state.started && !state.running) { setTxt += ' (paused)'; }
+    const n = state.phases[i + 1];
+    nextTxt = n ? 'Next: ' + LABELS[n.type] + ' ' + n.dur + 's' : 'Next: Finish';
+  }
+
+  stage.className = 'stage ' + cls;
+  $('setLabel').textContent = setTxt;
+  $('setName').textContent = nameTxt;
+  $('setName').hidden = !nameTxt;
+  $('phaseLabel').textContent = label;
+  $('phaseTime').textContent = timeTxt;
+  $('nextUp').textContent = nextTxt;
+  $('phaseBar').style.setProperty('--p', phasePct.toFixed(1));
+
+  const totalLeft = Math.max(0, state.totalSec - sec);
+  $('totalRemaining').textContent = 'Left: ' + fmt(totalLeft);
+  $('totalBar').style.setProperty('--p', (state.totalSec ? (sec / state.totalSec) * 100 : 0).toFixed(1));
+  $('summary').textContent = summaryText();
+
+  /* Buttons */
+  let startLabel = 'Start';
+  if (state.running) { startLabel = 'Pause'; }
+  else if (state.finished) { startLabel = 'Start again'; }
+  else if (state.started) { startLabel = 'Resume'; }
+  $('startBtn').textContent = startLabel;
+  $('prevBtn').disabled = !state.started || state.finished;
+}
+
+/* One-line summary: cycles in each set and total length */
+function summaryText() {
+  const counts = [];
+  for (let n = 1; n <= state.setCount; n += 1) {
+    counts.push(state.phases.filter((p) => p.set === n && p.type === 'exercise').length);
+  }
+  return state.setCount + (state.setCount === 1 ? ' set' : ' sets') + ' (' + counts.join(' + ') + ' cycles), ' + fmt(state.totalSec);
+}
+
+/* ---------------- Wire up ---------------- */
+
+/* Start/pause toggle */
+function toggle() {
+  if (state.running) { pause(); } else { start(); }
+}
+
+$('startBtn').addEventListener('click', toggle);
+$('nextBtn').addEventListener('click', () => { skip(1); });
+$('prevBtn').addEventListener('click', () => { skip(-1); });
+$('resetBtn').addEventListener('click', reset);
+$('addSetBtn').addEventListener('click', addSet);
+$('resetSpeechBtn').addEventListener('click', resetSpeech);
+
+/* Remove buttons are created dynamically, so listen on the container */
+$('setsContainer').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-remove]');
+  if (btn) { removeSet(parseInt(btn.dataset.remove, 10)); }
+});
+
+/* Keep slider read-outs live while dragging */
+$('settingsFields').addEventListener('input', (e) => {
+  if (e.target && e.target.type === 'range') { updateRangeLabels(); }
+});
+
+/* Re-read settings on any change while idle (covers dynamic inputs too) */
+$('settingsFields').addEventListener('change', () => {
+  readInputs();
+  if (!state.started) { buildPhases(); render(); }
+});
+
+/* Keyboard: space = start/pause, right arrow = next, left arrow = back */
+document.addEventListener('keydown', (e) => {
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'TEXTAREA' || tag === 'SUMMARY') { return; }
+  if (e.code === 'Space') { e.preventDefault(); toggle(); }
+  else if (e.code === 'ArrowRight') { skip(1); }
+  else if (e.code === 'ArrowLeft') { skip(-1); }
+});
+
+/* Re-acquire the wake lock and catch up when the tab returns to the foreground */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.started && !state.finished) {
+    requestWakeLock();
+    if (state.running) { tick(); }
+  }
+});
+
+/* Refresh, close or navigate away: silence beeps and speech immediately */
+window.addEventListener('pagehide', haltAudio);
+window.addEventListener('beforeunload', haltAudio);
+
+/* ---------------- PWA: install and offline ---------------- */
+
+/* Register the service worker (needs https or localhost) */
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) { return; }
+  const host = location.hostname;
+  if (location.protocol !== 'https:' && host !== 'localhost' && host !== '127.0.0.1') { return; }
+  navigator.serviceWorker.register('./sw.js').catch((err) => {
+    console.warn('Service worker failed', err);
+  });
+}
+
+/* Chrome and Edge: offer the install button when the browser says the app is installable */
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  state.installEvent = e;
+  $('installBtn').hidden = false;
+});
+
+/* Run the install prompt when the button is pressed */
+$('installBtn').addEventListener('click', async () => {
+  const ev = state.installEvent;
+  if (!ev) { return; }
+  try {
+    ev.prompt();
+    await ev.userChoice;
+  } catch (err) {
+    console.warn('Install prompt failed', err);
+  }
+  state.installEvent = null;
+  $('installBtn').hidden = true;
+});
+
+/* Hide the install button once installed */
+window.addEventListener('appinstalled', () => {
+  state.installEvent = null;
+  $('installBtn').hidden = true;
+  $('installHint').hidden = true;
+});
+
+/* Show install help on iPhone and iPad, and a note if screen wake lock is unsupported */
+function setupPwaHints() {
+  const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  $('installHint').hidden = !(isIos && !standalone);
+  $('wakeHint').hidden = ('wakeLock' in navigator);
+}
+
+/* Init */
+loadSettings();
+renderSetInputs();
+renderSpeechInputs();
+if ('speechSynthesis' in window) {
+  populateVoices();
+  window.speechSynthesis.addEventListener('voiceschanged', () => { populateVoices(); writeInputs(); });
+}
+writeInputs();
+buildPhases();
+render();
+setupPwaHints();
+registerServiceWorker();
+</script>
+</body>
+</html>
