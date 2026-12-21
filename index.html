@@ -438,9 +438,12 @@ input[type="range"] { width: 100%; min-height: 44px; }
   margin-top: var(--space-1);
 }
 .var-example { color: var(--muted); font-size: 0.85rem; margin: 0; }
-.var-label-row { display: flex; align-items: center; gap: var(--space-1); }
-.var-label-row input { flex: 1; min-width: 0; }
-.var-label-row .btn-icon {
+.var-label-row,
+.cue-label-row { display: flex; align-items: center; gap: var(--space-1); }
+.var-label-row input,
+.cue-label-row input { flex: 1; min-width: 0; }
+.var-label-row .btn-icon,
+.cue-label-row .btn-icon {
   width: 44px;
   min-width: 44px;
   min-height: 44px;
@@ -1360,23 +1363,27 @@ function renderSpeechMoments() {
     onLabel.appendChild(onInput);
     onLabel.appendChild(document.createTextNode(' On'));
     head.appendChild(onLabel);
+    card.appendChild(head);
+
+    const nameField = el('div', 'field');
+    const nameCaption = el('label', '', 'Name');
+    nameCaption.setAttribute('for', 'cueLabel_' + id);
+    const nameRow = el('div', 'cue-label-row');
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.id = 'cueLabel_' + id;
+    nameInput.maxLength = 60;
+    nameInput.autocomplete = 'off';
     const rm = el('button', 'btn btn-icon btn-small btn-danger');
     rm.type = 'button';
     rm.dataset.delCue = id;
     rm.setAttribute('aria-label', 'Delete ' + cue.label);
     rm.setAttribute('title', 'Delete ' + cue.label);
     rm.appendChild(trashIcon());
-    head.appendChild(rm);
-    card.appendChild(head);
-
-    const nameField = el('label', 'field', 'Name');
-    nameField.setAttribute('for', 'cueLabel_' + id);
-    const nameInput = document.createElement('input');
-    nameInput.type = 'text';
-    nameInput.id = 'cueLabel_' + id;
-    nameInput.maxLength = 60;
-    nameInput.autocomplete = 'off';
-    nameField.appendChild(nameInput);
+    nameRow.appendChild(nameInput);
+    nameRow.appendChild(rm);
+    nameField.appendChild(nameCaption);
+    nameField.appendChild(nameRow);
     card.appendChild(nameField);
 
     const whenField = el('label', 'field', 'When');
