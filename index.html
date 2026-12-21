@@ -533,7 +533,6 @@ input[type="range"] { width: 100%; min-height: 44px; }
           <select id="timerLibrarySelect"><option value="">Choose a timer</option></select>
         </label>
         <p class="hint" id="timerLoadDesc"></p>
-        <p class="hint" id="timerLibraryStatus" aria-live="polite"></p>
       </div>
       <button type="button" class="btn" id="shareBtn">Share</button>
       <p class="hint" id="shareStatus" hidden aria-live="polite"></p>
@@ -3120,7 +3119,6 @@ const PRESET_TIMERS = [
 function setLibraryStatus(text) {
   const msg = text || '';
   if ($('savedTimerStatus')) { $('savedTimerStatus').textContent = msg; }
-  if ($('timerLibraryStatus')) { $('timerLibraryStatus').textContent = msg; }
 }
 
 function loadUserTimers() {
