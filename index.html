@@ -1208,7 +1208,7 @@ function renderSpeechMoments() {
     card.appendChild(whenField);
 
     if (cue.trigger !== 'finish') {
-      const filters = el('div', 'field-row');
+      const filters = el('div', 'field-row field-row-2');
       const phaseField = el('label', 'field', 'Step');
       phaseField.setAttribute('for', 'cuePhase_' + id);
       const phaseSelect = document.createElement('select');
@@ -1225,7 +1225,7 @@ function renderSpeechMoments() {
       nextField.appendChild(nextSelect);
       filters.appendChild(nextField);
 
-      const cycleField = el('label', 'field', 'Cycle');
+      const cycleField = el('label', 'field field-wide', 'Cycle');
       cycleField.setAttribute('for', 'cueCycle_' + id);
       const cycleSelect = document.createElement('select');
       cycleSelect.id = 'cueCycle_' + id;
