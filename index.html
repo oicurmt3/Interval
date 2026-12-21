@@ -297,6 +297,55 @@ input[type="range"] { width: 100%; min-height: 44px; }
 .beep-options { margin-top: var(--space-1); }
 .beep-options h3 { font-size: 0.95rem; margin: var(--space-1) 0 0; }
 .hint { color: var(--muted); font-size: 0.85rem; margin: var(--space-1) 0 0; }
+.help-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.help-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  background: rgba(0, 0, 0, 0.45);
+}
+.modal {
+  width: min(36rem, 100%);
+  max-height: min(85vh, 40rem);
+  overflow: auto;
+  background: var(--card-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-2);
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+}
+.modal-head h2 { margin: 0; font-size: 1.15rem; }
+.modal h3 { margin: var(--space-2) 0 var(--space-1); font-size: 1rem; }
+.modal p { margin: var(--space-1) 0 0; }
+.modal dl { margin: 0; }
+.modal dt { margin-top: var(--space-1); font-weight: 600; }
+.modal dd { margin: 0; color: var(--muted); }
 .add-row { margin-top: var(--space-1); }
 .add-row .btn { width: 100%; }
 .range-val { font-weight: 600; }
@@ -537,7 +586,7 @@ input[type="range"] { width: 100%; min-height: 44px; }
 
         <div class="settings-group">
           <h2>Speech moments</h2>
-          <p class="hint">Each moment speaks when its When rule matches. Add a new moment for any extra place you want a phrase.</p>
+          <p class="hint">Each moment speaks when its When rule matches. Add a new moment for any extra place you want a phrase. <button type="button" class="help-link" id="speechHelpBtn">Help</button></p>
           <div id="cueContainer"></div>
           <div class="add-row">
             <button type="button" class="btn" id="addCueBtn">Add speech moment</button>
@@ -555,6 +604,16 @@ input[type="range"] { width: 100%; min-height: 44px; }
     </div>
   </div>
 </main>
+
+<div class="modal-backdrop" id="speechHelp" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="speechHelpTitle">
+    <div class="modal-head">
+      <h2 id="speechHelpTitle">Speech moment help</h2>
+      <button type="button" class="btn btn-small" id="speechHelpClose">Close</button>
+    </div>
+    <div id="speechHelpBody"></div>
+  </div>
+</div>
 
 <script>
 'use strict';
@@ -1538,6 +1597,90 @@ function resetSpeech() {
   refreshSpeechUi();
 }
 
+function helpItem(list, term, detail) {
+  const dt = document.createElement('dt');
+  if (term.charAt(0) === '{') {
+    dt.appendChild(el('span', 'token', term));
+  } else {
+    dt.textContent = term;
+  }
+  const dd = document.createElement('dd');
+  dd.textContent = detail;
+  list.appendChild(dt);
+  list.appendChild(dd);
+}
+
+function fillSpeechHelp() {
+  readInputs();
+  const body = $('speechHelpBody');
+  body.textContent = '';
+  body.appendChild(el('p', '', 'A speech moment says its phrase when the When rule matches. Pills insert live values into that phrase. Tap a pill to add it at the cursor, or type the same name in braces.'));
+
+  body.appendChild(el('h3', '', 'Pills'));
+  const pills = document.createElement('dl');
+  const builtins = state.settings.speech.vars.builtins;
+  BUILTIN_VARS.forEach((v) => {
+    const saved = builtins[v.key] || { label: v.label, hidden: false };
+    const hidden = saved.hidden ? ' Hidden from the pill row, but typing it still works.' : '';
+    helpItem(pills, '{' + v.key + '}', saved.label + '. Example: ' + v.example + '.' + hidden);
+  });
+  state.settings.speech.vars.custom.forEach((item) => {
+    const spoken = item.value ? item.value : 'empty';
+    helpItem(pills, '{' + item.key + '}', (item.label || item.key) + '. Speaks: ' + spoken);
+  });
+  body.appendChild(pills);
+  body.appendChild(el('p', 'hint', 'Rename a pill’s label in Speech variables. Hide from phrase chips only removes the pill. You can still type the name.'));
+
+  body.appendChild(el('h3', '', 'Speech moment controls'));
+  const controls = document.createElement('dl');
+  helpItem(controls, 'On', 'Turns this moment on or off. Off moments stay saved and stay silent.');
+  helpItem(controls, 'Name', 'A label for you. It is not spoken.');
+  helpItem(controls, 'When', 'The rule that decides when the phrase is spoken.');
+  helpItem(controls, 'Step', 'Limits the moment to Ready, Exercise, Rest, or Any step.');
+  helpItem(controls, 'Next step', 'Limits the moment by what comes next: Exercise, Rest, Finish, or Any.');
+  helpItem(controls, 'Cycle', 'Any, the first cycle of a set, or later cycles.');
+  helpItem(controls, 'Number fields', 'Seconds left, seconds before, elapsed, every N, countdown, workout seconds left, or the halfway minimum length.');
+  helpItem(controls, 'Phrase', 'The words to speak. Pills are replaced with the current values.');
+  helpItem(controls, 'Preview', 'Shows the phrase with example values.');
+  helpItem(controls, 'Hear', 'Speaks the preview now.');
+  body.appendChild(controls);
+
+  body.appendChild(el('h3', '', 'When rules'));
+  const rules = document.createElement('dl');
+  helpItem(rules, 'At the start of a step', 'Speaks when that step begins.');
+  helpItem(rules, 'At the end of a step', 'Speaks when that step finishes.');
+  helpItem(rules, 'At the start of a set', 'Speaks when the first exercise of a set begins.');
+  helpItem(rules, 'At the start of a cycle', 'Speaks when an exercise cycle begins.');
+  helpItem(rules, 'Every second of a step', 'Speaks once each second while the step is running, except the starting second.');
+  helpItem(rules, 'Every N seconds', 'Speaks when the elapsed time is a multiple of N, and at least 1 second remains.');
+  helpItem(rules, 'When N seconds have elapsed', 'Speaks once, N seconds after the step starts.');
+  helpItem(rules, 'When N seconds are left', 'Speaks once when N seconds remain in the step.');
+  helpItem(rules, 'N seconds before', 'Speaks once when N seconds remain before the current step ends.');
+  helpItem(rules, 'Every second from N down to 1', 'Speaks each remaining second from N down to 1. Set N to 0 to turn it off.');
+  helpItem(rules, 'At halfway', 'Speaks at the midpoint of the step, if the step is at least the minimum length.');
+  helpItem(rules, 'When N seconds of the workout are left', 'Speaks once when the whole workout has N seconds left.');
+  helpItem(rules, 'When the workout finishes', 'Speaks when the workout ends.');
+  body.appendChild(rules);
+}
+
+function openSpeechHelp() {
+  fillSpeechHelp();
+  state.helpReturnFocus = document.activeElement;
+  $('speechHelp').hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('speechHelpClose').focus();
+}
+
+function closeSpeechHelp() {
+  if ($('speechHelp').hidden) { return; }
+  $('speechHelp').hidden = true;
+  document.body.style.overflow = '';
+  if (state.helpReturnFocus && typeof state.helpReturnFocus.focus === 'function') {
+    state.helpReturnFocus.focus();
+  }
+  state.helpReturnFocus = null;
+}
+
 function addSet() {
   readInputs();
   const sets = state.settings.sets;
@@ -2375,6 +2518,11 @@ $('addSetBtn').addEventListener('click', addSet);
 $('addVarBtn').addEventListener('click', addCustomVar);
 $('addCueBtn').addEventListener('click', addCue);
 $('resetSpeechBtn').addEventListener('click', resetSpeech);
+$('speechHelpBtn').addEventListener('click', openSpeechHelp);
+$('speechHelpClose').addEventListener('click', closeSpeechHelp);
+$('speechHelp').addEventListener('click', (e) => {
+  if (e.target === $('speechHelp')) { closeSpeechHelp(); }
+});
 
 $('setsContainer').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-remove]');
@@ -2412,6 +2560,25 @@ $('settingsFields').addEventListener('focusin', (e) => {
 window.addEventListener('hashchange', syncPageFromHash);
 
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('speechHelp').hidden) {
+    e.preventDefault();
+    closeSpeechHelp();
+    return;
+  }
+  if (e.key === 'Tab' && !$('speechHelp').hidden) {
+    const nodes = $('speechHelp').querySelectorAll('button, [href], input, select, textarea');
+    if (!nodes.length) { return; }
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+    return;
+  }
   if (!$('settingsPage').hidden) { return; }
   const tag = e.target && e.target.tagName;
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'TEXTAREA' || tag === 'SUMMARY') { return; }
