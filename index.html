@@ -443,11 +443,17 @@ input[type="range"] { width: 100%; min-height: 44px; }
         </div>
 
         <div class="settings-group">
+          <div class="settings-group-head"><h2>Workout</h2></div>
+          <label class="check" for="optSkipRest"><input type="checkbox" id="optSkipRest"> Skip the final rest</label>
+        </div>
+
+        <div class="settings-group">
           <div class="settings-group-head"><h2>Audio</h2></div>
           <label class="check" for="optVoice"><input type="checkbox" id="optVoice"> Spoken cues</label>
-          <label class="check" for="optSkipRest"><input type="checkbox" id="optSkipRest"> Skip the final rest</label>
-          <label class="check" for="optWake"><input type="checkbox" id="optWake"> Keep the screen on during a workout</label>
-          <p class="hint" id="wakeHint" hidden>This browser cannot keep the screen on. Turn off auto-lock in your device settings while you train.</p>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-head"><h2>Beeps</h2></div>
           <label class="check" for="optSound"><input type="checkbox" id="optSound"> Beeps</label>
           <div class="beep-options" id="beepOptions">
             <h3>When to beep</h3>
@@ -479,6 +485,12 @@ input[type="range"] { width: 100%; min-height: 44px; }
             </label>
           </div>
           <p class="hint">The beep is one identical tick. It never changes rhythm or pitch.</p>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-head"><h2>Screen</h2></div>
+          <label class="check" for="optWake"><input type="checkbox" id="optWake"> Keep the screen on during a workout</label>
+          <p class="hint" id="wakeHint" hidden>This browser cannot keep the screen on. Turn off auto-lock in your device settings while you train.</p>
         </div>
 
         <div class="settings-group">
