@@ -290,8 +290,11 @@ input[type="number"], input[type="text"], select, textarea {
 }
 textarea { min-height: 76px; resize: vertical; }
 input[type="range"] { width: 100%; min-height: 44px; }
-.check { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-size: 1rem; }
-.check input { width: 24px; height: 24px; flex-shrink: 0; }
+.check, .choice { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-size: 1rem; }
+.check input, .choice input { width: 24px; height: 24px; flex-shrink: 0; }
+.check-row { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); }
+.beep-options { margin-top: var(--space-1); }
+.beep-options h3 { font-size: 0.95rem; margin: var(--space-1) 0 0; }
 .hint { color: var(--muted); font-size: 0.85rem; margin: var(--space-1) 0 0; }
 .add-row { margin-top: var(--space-1); }
 .add-row .btn { width: 100%; }
@@ -441,7 +444,28 @@ input[type="range"] { width: 100%; min-height: 44px; }
         <div class="settings-group">
           <div class="settings-group-head"><h2>Audio</h2></div>
           <label class="check" for="optVoice"><input type="checkbox" id="optVoice"> Spoken cues</label>
-          <label class="check" for="optSound"><input type="checkbox" id="optSound"> Beep every second</label>
+          <label class="check" for="optSound"><input type="checkbox" id="optSound"> Beeps</label>
+          <div class="beep-options" id="beepOptions">
+            <h3>When to beep</h3>
+            <label class="choice" for="beepModeEvery"><input type="radio" name="beepMode" id="beepModeEvery" value="everySecond"> Every second</label>
+            <label class="choice" for="beepModeLast"><input type="radio" name="beepMode" id="beepModeLast" value="lastSeconds"> Last seconds of each step</label>
+            <label class="choice" for="beepModeMoments"><input type="radio" name="beepMode" id="beepModeMoments" value="moments"> Only the extra moments below</label>
+            <div class="field-row field-row-1" id="beepLastRow">
+              <label class="field" for="beepLastSeconds">Last seconds
+                <input type="number" id="beepLastSeconds" inputmode="numeric" min="1" max="60">
+              </label>
+            </div>
+            <h3>During these steps</h3>
+            <div class="check-row">
+              <label class="check" for="beepReady"><input type="checkbox" id="beepReady"> Ready</label>
+              <label class="check" for="beepExercise"><input type="checkbox" id="beepExercise"> Exercise</label>
+              <label class="check" for="beepRest"><input type="checkbox" id="beepRest"> Rest</label>
+            </div>
+            <h3>Also beep</h3>
+            <label class="check" for="beepStepStart" id="beepStepStartRow"><input type="checkbox" id="beepStepStart"> When a step starts</label>
+            <label class="check" for="beepHalfway"><input type="checkbox" id="beepHalfway"> At halfway</label>
+            <label class="check" for="beepFinish"><input type="checkbox" id="beepFinish"> When the workout finishes</label>
+          </div>
           <label class="check" for="optSkipRest"><input type="checkbox" id="optSkipRest"> Skip the final rest</label>
           <label class="check" for="optWake"><input type="checkbox" id="optWake"> Keep the screen on during a workout</label>
           <p class="hint" id="wakeHint" hidden>This browser cannot keep the screen on. Turn off auto-lock in your device settings while you train.</p>
@@ -453,7 +477,7 @@ input[type="range"] { width: 100%; min-height: 44px; }
               <input type="range" id="optDuck" min="0.1" max="1" step="0.1">
             </label>
           </div>
-          <p class="hint">The beep is one identical tick every second. It never changes rhythm or pitch.</p>
+          <p class="hint">The beep is one identical tick. It never changes rhythm or pitch.</p>
         </div>
 
         <div class="settings-group">
@@ -529,7 +553,7 @@ input[type="range"] { width: 100%; min-height: 44px; }
 /* ================================================================
    Interval timer
    - Sets are a list: each has a name, minutes, exercise seconds and rest seconds.
-   - Beep: one identical short tick every second (never changes rhythm).
+   - Beep: one identical short tick (never changes rhythm). When it plays is customisable.
      Its level drops when spoken cues are on so speech stays clear.
    - Speech: moments and variables are fully editable.
    ================================================================ */
@@ -543,10 +567,11 @@ const MAX_CUES = 40;
 const MAX_CUSTOM_VARS = 40;
 const MAX_PHRASE = 280;
 const LABELS = { ready: 'Ready', exercise: 'Exercise', rest: 'Rest' };
-const TRIGGERS = ['phaseStart', 'secondsLeft', 'countdown', 'halfway', 'finish'];
+const TRIGGERS = ['phaseStart', 'phaseEnd', 'setStart', 'cycleStart', 'everySecond', 'everyN', 'secondsElapsed', 'secondsLeft', 'countdown', 'halfway', 'workoutLeft', 'finish'];
 const PHASES = ['any', 'ready', 'exercise', 'rest'];
 const NEXTS = ['any', 'exercise', 'rest', 'finish'];
 const CYCLES = ['any', 'first', 'later'];
+const BEEP_MODES = ['everySecond', 'lastSeconds', 'moments'];
 
 /* Built-in live variables computed by the timer */
 const BUILTIN_VARS = [
@@ -599,6 +624,19 @@ function defaultSpeech() {
   };
 }
 
+function defaultBeep() {
+  return {
+    mode: 'everySecond',
+    lastSeconds: 5,
+    ready: true,
+    exercise: true,
+    rest: true,
+    stepStart: true,
+    halfway: false,
+    finish: true
+  };
+}
+
 function defaultSettings() {
   return {
     readyS: 30,
@@ -609,6 +647,7 @@ function defaultSettings() {
     voice: true, sound: true, skipFinalRest: false, wake: true,
     volume: 0.8,
     duck: 0.4,
+    beep: defaultBeep(),
     speech: defaultSpeech()
   };
 }
@@ -625,6 +664,7 @@ const state = {
   startedAt: 0,
   idx: -1,
   lastWhole: null,
+  lastWorkoutWhole: null,
   timerId: null,
   audioCtx: null,
   wakeLock: null,
@@ -701,7 +741,7 @@ function cleanCue(c, fallback) {
     phase: PHASES.indexOf(c && c.phase) >= 0 ? c.phase : 'any',
     next: NEXTS.indexOf(c && c.next) >= 0 ? c.next : 'any',
     cycle: CYCLES.indexOf(c && c.cycle) >= 0 ? c.cycle : 'any',
-    seconds: clampInt(c && c.seconds, 0, 120, base.seconds),
+    seconds: clampInt(c && c.seconds, 0, 600, base.seconds),
     minDuration: clampInt(c && c.minDuration, 2, 600, base.minDuration)
   };
 }
@@ -802,12 +842,28 @@ function mergeSpeechV4(target, sp) {
   }
 }
 
+function cleanBeep(b) {
+  const d = defaultBeep();
+  if (!b || typeof b !== 'object') { return d; }
+  return {
+    mode: BEEP_MODES.indexOf(b.mode) >= 0 ? b.mode : d.mode,
+    lastSeconds: clampInt(b.lastSeconds, 1, 60, d.lastSeconds),
+    ready: b.ready !== false,
+    exercise: b.exercise !== false,
+    rest: b.rest !== false,
+    stepStart: b.stepStart !== false,
+    halfway: b.halfway === true,
+    finish: b.finish !== false
+  };
+}
+
 function applySavedCore(saved) {
   const s = state.settings;
   s.readyS = clampInt(saved.readyS, 0, 600, s.readyS);
   s.volume = clampNum(saved.volume, 0.1, 1, s.volume);
   s.duck = clampNum(saved.duck, 0.1, 1, s.duck);
   ['voice', 'sound', 'skipFinalRest', 'wake'].forEach((k) => { if (typeof saved[k] === 'boolean') { s[k] = saved[k]; } });
+  s.beep = cleanBeep(saved.beep);
   if (Array.isArray(saved.sets) && saved.sets.length > 0) {
     s.sets = saved.sets.slice(0, MAX_SETS).map(cleanSet);
   }
@@ -1136,9 +1192,16 @@ function renderSpeechMoments() {
     whenSelect.id = 'cueTrigger_' + id;
     optionList(whenSelect, [
       ['phaseStart', 'At the start of a step'],
+      ['phaseEnd', 'At the end of a step'],
+      ['setStart', 'At the start of a set'],
+      ['cycleStart', 'At the start of a cycle'],
+      ['everySecond', 'Every second of a step'],
+      ['everyN', 'Every N seconds'],
+      ['secondsElapsed', 'When N seconds have elapsed'],
       ['secondsLeft', 'When N seconds are left'],
       ['countdown', 'Every second from N down to 1'],
       ['halfway', 'At halfway'],
+      ['workoutLeft', 'When N seconds of the workout are left'],
       ['finish', 'When the workout finishes']
     ], cue.trigger);
     whenField.appendChild(whenSelect);
@@ -1172,15 +1235,22 @@ function renderSpeechMoments() {
       card.appendChild(filters);
     }
 
-    if (cue.trigger === 'secondsLeft' || cue.trigger === 'countdown') {
-      const numField = el('label', 'field', cue.trigger === 'countdown' ? 'Countdown from (0 = off)' : 'Seconds left');
+    if (cue.trigger === 'secondsLeft' || cue.trigger === 'countdown' || cue.trigger === 'secondsElapsed' || cue.trigger === 'everyN' || cue.trigger === 'workoutLeft') {
+      const numLabels = {
+        countdown: 'Countdown from (0 = off)',
+        secondsLeft: 'Seconds left',
+        secondsElapsed: 'Seconds elapsed',
+        everyN: 'Every (s)',
+        workoutLeft: 'Workout seconds left'
+      };
+      const numField = el('label', 'field', numLabels[cue.trigger]);
       numField.setAttribute('for', 'cueSeconds_' + id);
       const numInput = document.createElement('input');
       numInput.type = 'number';
       numInput.id = 'cueSeconds_' + id;
       numInput.inputMode = 'numeric';
       numInput.min = cue.trigger === 'countdown' ? '0' : '1';
-      numInput.max = cue.trigger === 'countdown' ? '30' : '120';
+      numInput.max = cue.trigger === 'countdown' ? '30' : (cue.trigger === 'secondsLeft' ? '120' : '600');
       numField.appendChild(numInput);
       card.appendChild(numField);
     }
@@ -1279,6 +1349,7 @@ function writeInputs() {
   $('optWake').checked = s.wake;
   $('optVolume').value = s.volume;
   $('optDuck').value = s.duck;
+  writeBeepInputs();
   writeSetValues();
 
   $('speechLang').value = sp.lang;
@@ -1370,6 +1441,7 @@ function readInputs() {
   s.wake = $('optWake').checked;
   s.volume = clampNum($('optVolume').value, 0.1, 1, 0.8);
   s.duck = clampNum($('optDuck').value, 0.1, 1, 0.4);
+  readBeepInputs();
 
   sp.voiceName = $('voiceSelect').value;
   sp.lang = $('speechLang').value.trim().slice(0, 20);
@@ -1615,6 +1687,7 @@ function endOpenSet() {
   state.startedAt = performance.now();
   state.idx = -1;
   state.lastWhole = null;
+  state.lastWorkoutWhole = null;
   if (state.accumulatedMs / 1000 >= state.totalSec) { finish(); return true; }
   if (state.running) { tick(); } else { render(); }
   return true;
@@ -1655,6 +1728,70 @@ function ensureAudio() {
   } catch (err) {
     console.warn('Audio unavailable', err);
   }
+}
+
+function writeBeepInputs() {
+  const b = state.settings.beep;
+  const modeId = b.mode === 'lastSeconds' ? 'beepModeLast' : (b.mode === 'moments' ? 'beepModeMoments' : 'beepModeEvery');
+  $(modeId).checked = true;
+  $('beepLastSeconds').value = b.lastSeconds;
+  $('beepReady').checked = b.ready;
+  $('beepExercise').checked = b.exercise;
+  $('beepRest').checked = b.rest;
+  $('beepStepStart').checked = b.stepStart;
+  $('beepHalfway').checked = b.halfway;
+  $('beepFinish').checked = b.finish;
+  updateBeepUi();
+}
+
+function readBeepInputs() {
+  const modeEl = document.querySelector('input[name="beepMode"]:checked');
+  state.settings.beep = cleanBeep({
+    mode: modeEl ? modeEl.value : 'everySecond',
+    lastSeconds: $('beepLastSeconds').value,
+    ready: $('beepReady').checked,
+    exercise: $('beepExercise').checked,
+    rest: $('beepRest').checked,
+    stepStart: $('beepStepStart').checked,
+    halfway: $('beepHalfway').checked,
+    finish: $('beepFinish').checked
+  });
+  updateBeepUi();
+}
+
+function updateBeepUi() {
+  const on = $('optSound').checked;
+  const modeEl = document.querySelector('input[name="beepMode"]:checked');
+  const mode = modeEl ? modeEl.value : 'everySecond';
+  $('beepOptions').hidden = !on;
+  $('beepLastRow').hidden = mode !== 'lastSeconds';
+  $('beepStepStartRow').hidden = mode === 'everySecond';
+}
+
+function beepPhaseOn(phase) {
+  const s = state.settings;
+  if (!s.sound) { return false; }
+  if (phase === 'ready') { return s.beep.ready; }
+  if (phase === 'exercise') { return s.beep.exercise; }
+  if (phase === 'rest') { return s.beep.rest; }
+  return false;
+}
+
+function shouldBeepPhaseStart(p) {
+  if (!p || !beepPhaseOn(p.type)) { return false; }
+  const b = state.settings.beep;
+  if (b.mode === 'everySecond') { return true; }
+  if (b.stepStart) { return true; }
+  return b.mode === 'lastSeconds' && p.dur <= b.lastSeconds;
+}
+
+function shouldBeepSecond(p, whole) {
+  if (!p || !beepPhaseOn(p.type)) { return false; }
+  const b = state.settings.beep;
+  const halfway = b.halfway && p.dur >= 2 && whole === Math.round(p.dur / 2);
+  if (b.mode === 'everySecond') { return true; }
+  if (b.mode === 'lastSeconds' && whole >= 1 && whole <= b.lastSeconds) { return true; }
+  return halfway;
 }
 
 function beepTick() {
@@ -1793,6 +1930,23 @@ function cueMatches(cue, ctx) {
     if (ctx.dur < cue.minDuration) { return false; }
     return ctx.whole === Math.round(ctx.dur / 2);
   }
+  if (cue.trigger === 'everySecond') {
+    return ctx.whole >= 1 && ctx.whole < ctx.dur;
+  }
+  if (cue.trigger === 'secondsElapsed') {
+    const elapsed = ctx.dur - ctx.whole;
+    return cue.seconds > 0 && ctx.dur > cue.seconds && elapsed === cue.seconds;
+  }
+  if (cue.trigger === 'everyN') {
+    const elapsed = ctx.dur - ctx.whole;
+    return cue.seconds > 0 && elapsed > 0 && ctx.whole >= 1 && elapsed % cue.seconds === 0;
+  }
+  if (cue.trigger === 'workoutLeft') {
+    return cue.seconds > 0 && ctx.whole === cue.seconds;
+  }
+  if (cue.trigger === 'phaseEnd' || cue.trigger === 'setStart' || cue.trigger === 'cycleStart') {
+    return true;
+  }
   return cue.trigger === 'phaseStart';
 }
 
@@ -1862,8 +2016,18 @@ function phaseCtx(trigger, p, next, whole) {
   };
 }
 
+function onPhaseEnd(p, next) {
+  if (!p) { return; }
+  speakMatching(phaseCtx('phaseEnd', p, next, 0), cueVars(p, next, 0));
+}
+
 function onPhaseStart(p, next) {
-  speakMatching(phaseCtx('phaseStart', p, next, p.dur), cueVars(p, next, p.dur));
+  const vars = cueVars(p, next, p.dur);
+  speakMatching(phaseCtx('phaseStart', p, next, p.dur), vars);
+  if (p.type === 'exercise') {
+    speakMatching(phaseCtx('cycleStart', p, next, p.dur), vars);
+    if (p.cycle === 1) { speakMatching(phaseCtx('setStart', p, next, p.dur), vars); }
+  }
 }
 
 function onSecondChange(p, whole, next) {
@@ -1871,6 +2035,14 @@ function onSecondChange(p, whole, next) {
   speakMatching(phaseCtx('countdown', p, next, whole), vars);
   speakMatching(phaseCtx('secondsLeft', p, next, whole), vars);
   speakMatching(phaseCtx('halfway', p, next, whole), vars);
+  speakMatching(phaseCtx('everySecond', p, next, whole), vars);
+  speakMatching(phaseCtx('secondsElapsed', p, next, whole), vars);
+  speakMatching(phaseCtx('everyN', p, next, whole), vars);
+}
+
+function onWorkoutSecond(p, next, workoutWhole, stepWhole) {
+  if (!p || workoutWhole < 1) { return; }
+  speakMatching(phaseCtx('workoutLeft', p, next, workoutWhole), cueVars(p, next, stepWhole));
 }
 
 function tick() {
@@ -1884,9 +2056,10 @@ function tick() {
   const p = state.phases[i];
   const next = state.phases[i + 1] || null;
   if (i !== state.idx) {
+    if (state.idx >= 0) { onPhaseEnd(state.phases[state.idx], p); }
     state.idx = i;
     state.lastWhole = null;
-    beepTick();
+    if (shouldBeepPhaseStart(p)) { beepTick(); }
     onPhaseStart(p, next);
   }
 
@@ -1895,8 +2068,14 @@ function tick() {
   if (whole !== state.lastWhole) {
     const first = state.lastWhole === null;
     state.lastWhole = whole;
-    if (!first) { beepTick(); }
+    if (!first && shouldBeepSecond(p, whole)) { beepTick(); }
     if (whole < p.dur) { onSecondChange(p, whole, next); }
+  }
+
+  const workoutWhole = Math.ceil(Math.max(0, state.totalSec - sec));
+  if (workoutWhole !== state.lastWorkoutWhole) {
+    state.lastWorkoutWhole = workoutWhole;
+    onWorkoutSecond(p, next, workoutWhole, whole);
   }
   render();
 }
@@ -1906,7 +2085,8 @@ function finish() {
   state.finished = true;
   clearInterval(state.timerId);
   releaseWakeLock();
-  beepTick();
+  if (state.settings.sound && state.settings.beep.finish) { beepTick(); }
+  if (state.idx >= 0) { onPhaseEnd(state.phases[state.idx], null); }
   speakMatching({ trigger: 'finish', phase: '', next: null, cycle: 0, dur: 0, whole: 0 }, cueVars(null, null, undefined));
   setSettingsLocked(false);
   render();
@@ -1921,6 +2101,7 @@ function start() {
     state.accumulatedMs = 0;
     state.idx = -1;
     state.lastWhole = null;
+    state.lastWorkoutWhole = null;
     state.finished = false;
   }
   state.started = true;
@@ -1963,6 +2144,7 @@ function skip(dir) {
   state.startedAt = performance.now();
   state.idx = -1;
   state.lastWhole = null;
+  state.lastWorkoutWhole = null;
   if (state.running) { tick(); } else { render(); }
 }
 
@@ -1973,6 +2155,7 @@ function reset() {
   state.accumulatedMs = 0;
   state.idx = -1;
   state.lastWhole = null;
+  state.lastWorkoutWhole = null;
   state.openSet = 0;
   clearInterval(state.timerId);
   haltAudio();
