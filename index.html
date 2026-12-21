@@ -453,6 +453,7 @@ input[type="range"] { width: 100%; min-height: 44px; }
   align-items: center;
   justify-content: center;
 }
+.cue-label-row .check { flex-shrink: 0; margin: 0; }
 .var-hide-toggle[aria-pressed="true"] { color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1354,7 +1355,6 @@ function renderSpeechMoments() {
     const card = el('div', 'card');
     card.dataset.cueId = id;
 
-    const head = el('div', 'card-head');
     const onLabel = el('label', 'check');
     onLabel.setAttribute('for', 'cueOn_' + id);
     const onInput = document.createElement('input');
@@ -1362,8 +1362,6 @@ function renderSpeechMoments() {
     onInput.id = 'cueOn_' + id;
     onLabel.appendChild(onInput);
     onLabel.appendChild(document.createTextNode(' On'));
-    head.appendChild(onLabel);
-    card.appendChild(head);
 
     const nameField = el('div', 'field');
     const nameCaption = el('label', '', 'Name');
@@ -1380,6 +1378,7 @@ function renderSpeechMoments() {
     rm.setAttribute('aria-label', 'Delete ' + cue.label);
     rm.setAttribute('title', 'Delete ' + cue.label);
     rm.appendChild(trashIcon());
+    nameRow.appendChild(onLabel);
     nameRow.appendChild(nameInput);
     nameRow.appendChild(rm);
     nameField.appendChild(nameCaption);
@@ -1491,7 +1490,7 @@ function renderSpeechMoments() {
     card.appendChild(warn);
 
     const actions = el('div', 'card-actions');
-    const hear = el('button', 'btn btn-small', 'Hear');
+    const hear = el('button', 'btn btn-small', 'Listen');
     hear.type = 'button';
     hear.dataset.hearCue = id;
     actions.appendChild(hear);
@@ -1771,7 +1770,7 @@ function fillSpeechHelp() {
   helpItem(controls, 'Number fields', 'Seconds left, seconds before, elapsed, every N, countdown, workout seconds left, or the halfway minimum length.');
   helpItem(controls, 'Phrase', 'The words to speak. Pills are replaced with the current values.');
   helpItem(controls, 'Preview', 'Shows the phrase with example values.');
-  helpItem(controls, 'Hear', 'Speaks the preview now.');
+  helpItem(controls, 'Listen', 'Speaks the preview now.');
   body.appendChild(controls);
 
   body.appendChild(el('h3', '', 'When rules'));
