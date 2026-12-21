@@ -576,7 +576,7 @@ const MAX_CUES = 40;
 const MAX_CUSTOM_VARS = 40;
 const MAX_PHRASE = 280;
 const LABELS = { ready: 'Ready', exercise: 'Exercise', rest: 'Rest' };
-const TRIGGERS = ['phaseStart', 'phaseEnd', 'setStart', 'cycleStart', 'everySecond', 'everyN', 'secondsElapsed', 'secondsLeft', 'countdown', 'halfway', 'workoutLeft', 'finish'];
+const TRIGGERS = ['phaseStart', 'phaseEnd', 'setStart', 'cycleStart', 'everySecond', 'everyN', 'secondsElapsed', 'secondsLeft', 'secondsBefore', 'countdown', 'halfway', 'workoutLeft', 'finish'];
 const PHASES = ['any', 'ready', 'exercise', 'rest'];
 const NEXTS = ['any', 'exercise', 'rest', 'finish'];
 const CYCLES = ['any', 'first', 'later'];
@@ -1211,6 +1211,7 @@ function renderSpeechMoments() {
       ['everyN', 'Every N seconds'],
       ['secondsElapsed', 'When N seconds have elapsed'],
       ['secondsLeft', 'When N seconds are left'],
+      ['secondsBefore', 'N seconds before'],
       ['countdown', 'Every second from N down to 1'],
       ['halfway', 'At halfway'],
       ['workoutLeft', 'When N seconds of the workout are left'],
@@ -1247,10 +1248,11 @@ function renderSpeechMoments() {
       card.appendChild(filters);
     }
 
-    if (cue.trigger === 'secondsLeft' || cue.trigger === 'countdown' || cue.trigger === 'secondsElapsed' || cue.trigger === 'everyN' || cue.trigger === 'workoutLeft') {
+    if (cue.trigger === 'secondsLeft' || cue.trigger === 'secondsBefore' || cue.trigger === 'countdown' || cue.trigger === 'secondsElapsed' || cue.trigger === 'everyN' || cue.trigger === 'workoutLeft') {
       const numLabels = {
         countdown: 'Countdown from (0 = off)',
         secondsLeft: 'Seconds left',
+        secondsBefore: 'Seconds before',
         secondsElapsed: 'Seconds elapsed',
         everyN: 'Every (s)',
         workoutLeft: 'Workout seconds left'
@@ -1262,7 +1264,7 @@ function renderSpeechMoments() {
       numInput.id = 'cueSeconds_' + id;
       numInput.inputMode = 'numeric';
       numInput.min = cue.trigger === 'countdown' ? '0' : '1';
-      numInput.max = cue.trigger === 'countdown' ? '30' : (cue.trigger === 'secondsLeft' ? '120' : '600');
+      numInput.max = cue.trigger === 'countdown' ? '30' : ((cue.trigger === 'secondsLeft' || cue.trigger === 'secondsBefore') ? '120' : '600');
       numField.appendChild(numInput);
       card.appendChild(numField);
     }
@@ -1930,7 +1932,7 @@ function cueMatches(cue, ctx) {
   if (cue.next !== 'any' && cue.next !== nextKind(ctx.next)) { return false; }
   if (cue.cycle === 'first' && ctx.cycle !== 1) { return false; }
   if (cue.cycle === 'later' && !(ctx.cycle > 1)) { return false; }
-  if (cue.trigger === 'secondsLeft') {
+  if (cue.trigger === 'secondsLeft' || cue.trigger === 'secondsBefore') {
     if (ctx.dur <= cue.seconds) { return false; }
     return ctx.whole === cue.seconds;
   }
@@ -2046,6 +2048,7 @@ function onSecondChange(p, whole, next) {
   const vars = cueVars(p, next, whole);
   speakMatching(phaseCtx('countdown', p, next, whole), vars);
   speakMatching(phaseCtx('secondsLeft', p, next, whole), vars);
+  speakMatching(phaseCtx('secondsBefore', p, next, whole), vars);
   speakMatching(phaseCtx('halfway', p, next, whole), vars);
   speakMatching(phaseCtx('everySecond', p, next, whole), vars);
   speakMatching(phaseCtx('secondsElapsed', p, next, whole), vars);
