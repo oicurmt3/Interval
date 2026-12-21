@@ -448,11 +448,6 @@ input[type="range"] { width: 100%; min-height: 44px; }
         </div>
 
         <div class="settings-group">
-          <div class="settings-group-head"><h2>Audio</h2></div>
-          <label class="check" for="optVoice"><input type="checkbox" id="optVoice"> Spoken cues</label>
-        </div>
-
-        <div class="settings-group">
           <div class="settings-group-head"><h2>Beeps</h2></div>
           <label class="check" for="optSound"><input type="checkbox" id="optSound"> Beeps</label>
           <div class="beep-options" id="beepOptions">
@@ -494,7 +489,8 @@ input[type="range"] { width: 100%; min-height: 44px; }
         </div>
 
         <div class="settings-group">
-          <h2>Voice</h2>
+          <div class="settings-group-head"><h2>Voice</h2></div>
+          <label class="check" for="optVoice"><input type="checkbox" id="optVoice"> Spoken cues</label>
           <div class="field-row field-row-2">
             <label class="field field-wide" for="voiceSelect">Voice
               <select id="voiceSelect"><option value="">Automatic (Australian English first)</option></select>
