@@ -575,7 +575,7 @@ input[type="range"] { width: 100%; min-height: 44px; }
               <button type="button" class="btn btn-primary" id="timerSaveBtn">Save timer</button>
               <button type="button" class="btn" id="timerSaveAsBtn">Save as new</button>
             </div>
-            <p class="hint">Saved on this device only. Editing an example and pressing Save stores your own copy.</p>
+            <p class="hint">Saved on this device only. Save timer updates a loaded saved timer, including its name. Save as new keeps the original and stores another copy. If an example is loaded, Save, Save timer, or Save as new stores your own copy. Names must be unique.</p>
           </div>
           <div class="timer-steps">
             <label class="field" for="readyS">Ready seconds
@@ -658,7 +658,7 @@ input[type="range"] { width: 100%; min-height: 44px; }
 
         <div class="settings-group">
           <h2>Speech variables</h2>
-          <p class="hint">Insert a variable anywhere in a phrase by typing <span class="token">{name}</span> or tapping its chip. Custom values can use other variables too.</p>
+          <p class="hint">Insert a variable anywhere in a phrase by typing <span class="token">{name}</span> or tapping its chip. The eye icon hides a built-in chip. Custom values can use other variables too.</p>
           <h3>Step names</h3>
           <div class="field-row">
             <label class="field" for="nameReady">Ready
@@ -683,7 +683,7 @@ input[type="range"] { width: 100%; min-height: 44px; }
 
         <div class="settings-group">
           <h2>Speech moments</h2>
-          <p class="hint">Each moment speaks when its When rule matches. Add a new moment for any extra place you want a phrase. <button type="button" class="help-link" id="speechHelpBtn">Help</button></p>
+          <p class="hint">Each moment speaks when its When rule matches. Delete a moment to stop it. Add a new moment for any extra place you want a phrase. <button type="button" class="help-link" id="speechHelpBtn">Help</button></p>
           <div id="cueContainer"></div>
           <div class="add-row">
             <button type="button" class="btn" id="addCueBtn">Add speech moment</button>
@@ -1749,11 +1749,12 @@ function fillSpeechHelp() {
     helpItem(pills, '{' + item.key + '}', (item.label || item.key) + '. Speaks: ' + spoken);
   });
   body.appendChild(pills);
-  body.appendChild(el('p', 'hint', 'Rename a pill’s label in Speech variables. Hide from phrase chips only removes the pill. You can still type the name.'));
+  body.appendChild(el('p', 'hint', 'Rename a pill’s label in Speech variables. The eye icon hides a built-in pill from the chip row. You can still type the name.'));
 
   body.appendChild(el('h3', '', 'Speech moment controls'));
   const controls = document.createElement('dl');
   helpItem(controls, 'Name', 'A label for you. It is not spoken.');
+  helpItem(controls, 'Delete', 'Removes this moment. Deleted moments no longer speak.');
   helpItem(controls, 'When', 'The rule that decides when the phrase is spoken.');
   helpItem(controls, 'Step', 'Limits the moment to Ready, Exercise, Rest, or Any step.');
   helpItem(controls, 'Next step', 'Limits the moment by what comes next: Exercise, Rest, Finish, or Any.');
