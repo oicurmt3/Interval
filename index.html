@@ -104,7 +104,8 @@ h1 { font-size: 1.25rem; margin: 0; }
   margin-bottom: var(--space-2);
 }
 .page-head h1 { flex: 1; }
-#settingsPage .page-head {
+#settingsPage .page-head,
+#helpPage .page-head {
   position: sticky;
   top: 0;
   z-index: 10;
@@ -113,6 +114,12 @@ h1 { font-size: 1.25rem; margin: 0; }
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
+.help-guide h2 { font-size: 1.15rem; margin: var(--space-2) 0 var(--space-1); }
+.help-guide h3 { font-size: 1rem; margin: var(--space-2) 0 var(--space-1); }
+.help-guide p, .help-guide li { margin: 0 0 var(--space-1); }
+.help-guide ul { margin: 0 0 var(--space-1); padding-left: 1.2rem; }
+.settings-lead-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1); }
+.settings-lead-row .settings-lead { margin: 0; }
 
 /* ---------- Stage (current phase) ---------- */
 .stage {
@@ -544,7 +551,10 @@ input[type="range"] { width: 100%; min-height: 44px; }
 
     <div class="settings-panel">
       <fieldset id="settingsFields">
-        <p class="hint settings-lead">Press Save to keep changes. Back without saving discards them.</p>
+        <div class="settings-lead-row">
+          <p class="hint settings-lead">Press Save to keep changes. Back without saving discards them.</p>
+          <button type="button" class="help-link" id="settingsHelpBtn">Help</button>
+        </div>
 
         <div class="settings-group">
           <div class="settings-group-head"><h2>Timers</h2></div>
@@ -700,6 +710,168 @@ input[type="range"] { width: 100%; min-height: 44px; }
       </div>
     </div>
   </div>
+
+  <!-- Settings help page -->
+  <div id="helpPage" hidden>
+    <div class="page-head">
+      <button type="button" class="btn btn-back" id="helpBackBtn">Back</button>
+      <h1>Settings help</h1>
+    </div>
+    <div class="help-guide">
+      <p>Settings is the page where you build the workout and choose how it sounds. Open it with the gear button on the timer page. While a workout is running, Settings stays locked until you press Reset.</p>
+
+      <h2>Top of the page</h2>
+      <p><strong>Back</strong> returns to the timer. If you changed something and have not pressed Save, the app asks whether to discard those changes.</p>
+      <p><strong>Save</strong> sits at the top right and again at the bottom. It keeps the current Settings on this phone or computer. The status line at the bottom says Unsaved changes, then Saved.</p>
+      <p><strong>Help</strong> opens this guide.</p>
+      <p>Press Save to keep changes. Back without saving discards them.</p>
+
+      <h2>Timers</h2>
+      <p>This list holds example workouts and any timers you have saved on this device. Saved timers appear first, then the example groups: HIIT, Strength, Cardio, Mobility, Beginner, and Examples.</p>
+      <p><strong>Timers dropdown.</strong> Pick a row and that workout loads straight away. If you have unsaved Settings changes, the app asks before replacing them. Choosing the empty Choose a timer row puts the previous pick back.</p>
+      <p><strong>Delete icon</strong> is the bin to the right of the dropdown. It works only when a saved timer is selected. Example timers stay in the list. After a delete, the workout details on the page stay as they are.</p>
+      <p>The line under the dropdown shows that timer’s description. The next line shows short messages such as Loaded, Saved, or Deleted.</p>
+
+      <h2>Current timer</h2>
+      <p>This is the workout you are editing right now.</p>
+      <p><strong>Name.</strong> The name used when you save this timer. Up to 60 characters. Names must be unique. Tabata and tabata count as the same name. A name cannot match an example timer or another saved timer.</p>
+      <p><strong>Description.</strong> A short note, up to 240 characters. It appears under the Timers dropdown after the timer is loaded.</p>
+      <p><strong>Save timer.</strong> Stores this workout on this device. If you loaded one of your saved timers, this updates that same timer, including a new name. If you loaded an example, this creates your own copy and leaves the example unchanged.</p>
+      <p><strong>Save as new.</strong> Always stores another copy. The original saved timer stays as it was. The new copy needs a different name.</p>
+      <p>If an example is loaded, Save, Save timer, and Save as new all store your own copy.</p>
+      <p><strong>Ready seconds.</strong> The countdown before the first exercise. 0 skips Ready. The longest value is 600 seconds.</p>
+
+      <h2>Each set</h2>
+      <p>Every set has a large heading, such as Set 1.</p>
+      <p><strong>Name.</strong> Optional. Example: Squats. If you leave it blank during a workout, the app uses Set 1, Set 2, and so on. Speech can say this name with {setName}.</p>
+      <p><strong>Bin icon</strong> beside the name removes that set. It appears only when there is more than one set.</p>
+      <p><strong>Set length.</strong> Choose how the set ends:</p>
+      <ul>
+        <li><strong>For X minutes.</strong> The set repeats exercise and rest until the minutes run out. The app fits as many full rounds as it can into that time.</li>
+        <li><strong>Number of cycles.</strong> The set runs that many exercise-and-rest rounds.</li>
+        <li><strong>Until I tap Next.</strong> The set keeps going. During the workout, Next becomes End set.</li>
+      </ul>
+      <p><strong>Minutes.</strong> Shown only for For X minutes. From 1 to 120.</p>
+      <p><strong>Cycles.</strong> Shown only for Number of cycles. From 1 to 99.</p>
+      <p><strong>Exercise (s).</strong> How long each work step lasts. From 1 to 600 seconds.</p>
+      <p><strong>Rest (s).</strong> How long each rest lasts. 0 skips rest for that set. Up to 600 seconds.</p>
+      <p><strong>Add set.</strong> Adds another set, copied from the last one, with a blank name. You can have up to 20 sets.</p>
+
+      <h2>Workout</h2>
+      <p><strong>Skip the final rest.</strong> When this is ticked, the workout ends after the last exercise and skips the last rest.</p>
+
+      <h2>Beeps</h2>
+      <p><strong>Beeps.</strong> Turns the tick sound on or off. When it is off, the extra beep choices hide. Volume sliders stay visible.</p>
+      <p><strong>When to beep.</strong> Pick one:</p>
+      <ul>
+        <li><strong>Every second.</strong> A tick each second of the chosen steps.</li>
+        <li><strong>Last seconds of each step.</strong> Ticks only near the end of a step. Last seconds then appears, from 1 to 60.</li>
+        <li><strong>Only the extra moments below.</strong> Regular ticking stays off. Only the extra beep ticks you leave ticked will play.</li>
+      </ul>
+      <p><strong>During these steps.</strong> Tick Ready, Exercise, and/or Rest to choose which kinds of step can beep.</p>
+      <p><strong>Also beep.</strong></p>
+      <ul>
+        <li><strong>When a step starts.</strong> Hidden when Every second is selected, because that mode already ticks at the start.</li>
+        <li><strong>At halfway.</strong> One tick at the midpoint of a step.</li>
+        <li><strong>When the workout finishes.</strong> One tick at the end.</li>
+      </ul>
+      <p><strong>Beep volume.</strong> How loud the tick is.</p>
+      <p><strong>Beep level while spoken cues are on.</strong> How quiet the tick becomes while speech is playing, so the voice stays easier to hear.</p>
+      <p>The beep is always the same short tick. It keeps the same speed and pitch.</p>
+
+      <h2>Screen</h2>
+      <p><strong>Keep the screen on during a workout.</strong> Stops the phone sleeping while the timer runs, if the browser allows it. If the browser cannot do that, a note asks you to turn off auto-lock in the phone settings.</p>
+
+      <h2>Voice</h2>
+      <p><strong>Spoken cues.</strong> Turns speech on or off.</p>
+      <p><strong>Voice.</strong> The speaking voice. Automatic (Australian English first) lets the app choose, preferring an Australian English voice when the device has one.</p>
+      <p><strong>Language code override.</strong> Leave this blank for automatic. Or type a code such as en-AU to prefer that language.</p>
+      <p><strong>Speed.</strong> How fast the voice talks. 1.00x is normal.</p>
+      <p><strong>Pitch.</strong> How high or low the voice sounds. 1.0 is normal.</p>
+      <p><strong>Speech volume.</strong> How loud the spoken cues are.</p>
+
+      <h2>Speech variables</h2>
+      <p>Variables are placeholders in curly braces. During a workout the app swaps them for live values. Example: {seconds} becomes 10.</p>
+      <p>You can type {name} in a phrase, or tap the matching chip under the phrase.</p>
+      <p><strong>Step names.</strong> These rename Ready, Exercise, and Rest. {phase} and {next} speak those names.</p>
+      <p>Each built-in variable has:</p>
+      <ul>
+        <li>The chip name, such as {set}</li>
+        <li><strong>Label.</strong> A friendly name for you. It is not spoken.</li>
+        <li><strong>Eye icon.</strong> Hides that chip from the chip rows. You can still type the variable.</li>
+        <li><strong>Example.</strong> A sample of what the variable might say.</li>
+      </ul>
+      <p>The built-in variables are:</p>
+      <ul>
+        <li>{set} set number</li>
+        <li>{sets} total sets</li>
+        <li>{setName} set name</li>
+        <li>{cycle} cycle number in the set</li>
+        <li>{cycles} cycles in the set</li>
+        <li>{phase} this step’s name</li>
+        <li>{duration} this step’s length in seconds</li>
+        <li>{next} the next step’s name</li>
+        <li>{nextDuration} the next step’s length in seconds</li>
+        <li>{seconds} seconds left</li>
+        <li>{n} seconds left, short form, used for countdowns</li>
+        <li>{timeLeft} workout time left. During an open Until I tap Next set, this says open.</li>
+      </ul>
+      <p><strong>Custom variables.</strong> Your own placeholders.</p>
+      <ul>
+        <li><strong>Add variable.</strong> Creates one, named like custom1, up to 40 custom variables.</li>
+        <li><strong>Name.</strong> The word inside the braces. It must start with a letter, and can use letters, numbers, or _. Built-in names are reserved. Each custom name must be unique. If you rename it, phrases that used the old name update.</li>
+        <li><strong>Label.</strong> A friendly name for you.</li>
+        <li><strong>Spoken value.</strong> The words this variable speaks. This value can contain other variables, such as Come on {setName}.</li>
+        <li><strong>Delete.</strong> Removes that custom variable.</li>
+        <li>Chips under the spoken value insert a variable into it.</li>
+      </ul>
+
+      <h2>Speech moments</h2>
+      <p>A speech moment is one spoken line, plus the rule for when it should play. The defaults include lines such as Get ready, the set name at the first exercise, rest, halfway, warnings, a 5-second countdown, and Workout complete.</p>
+      <p><strong>Help</strong> beside Speech moments opens a shorter popup that explains the chips and the When rules.</p>
+      <p><strong>Name.</strong> A label for you. It is not spoken.</p>
+      <p><strong>Delete icon.</strong> Removes that moment, so it no longer speaks.</p>
+      <p><strong>When.</strong> The moment that triggers the phrase:</p>
+      <ul>
+        <li><strong>At the start of a step.</strong> When that step begins.</li>
+        <li><strong>At the end of a step.</strong> When that step finishes.</li>
+        <li><strong>At the start of a set.</strong> When the first exercise of a set begins.</li>
+        <li><strong>At the start of a cycle.</strong> When an exercise cycle begins.</li>
+        <li><strong>Every second of a step.</strong> Once each second while the step is running, after the starting second.</li>
+        <li><strong>Every N seconds.</strong> When the elapsed time is a multiple of N, with at least 1 second still left.</li>
+        <li><strong>When N seconds have elapsed.</strong> Once, N seconds after the step starts.</li>
+        <li><strong>When N seconds are left.</strong> Once, when N seconds remain.</li>
+        <li><strong>N seconds before.</strong> Once, N seconds before the step ends.</li>
+        <li><strong>Every second from N down to 1.</strong> Counts down aloud. Set N to 0 to silence it.</li>
+        <li><strong>At halfway.</strong> At the midpoint, if the step is long enough.</li>
+        <li><strong>When N seconds of the workout are left.</strong> Once, when the whole workout has N seconds left.</li>
+        <li><strong>When the workout finishes.</strong> When the workout ends.</li>
+      </ul>
+      <p>For every When choice except When the workout finishes, three filters appear:</p>
+      <ul>
+        <li><strong>Step.</strong> Any, Ready, Exercise, or Rest.</li>
+        <li><strong>Next step.</strong> Any, Exercise, Rest, or Finish. This is what comes after the current step.</li>
+        <li><strong>Cycle.</strong> Any, First of set, or Later cycles.</li>
+      </ul>
+      <p>Some When choices also show a number box:</p>
+      <ul>
+        <li><strong>Countdown from (0 = off).</strong> 0 to 30.</li>
+        <li><strong>Seconds left</strong> or <strong>Seconds before.</strong> 1 to 120. The step must be longer than this number.</li>
+        <li><strong>Seconds elapsed,</strong> <strong>Every (s),</strong> or <strong>Workout seconds left.</strong> 1 to 600.</li>
+        <li><strong>Only if step is at least (s).</strong> For halfway. 2 to 600.</li>
+      </ul>
+      <p><strong>Phrase.</strong> The words to speak, up to 280 characters. Leave it blank for silence.</p>
+      <p><strong>Chips.</strong> Tap one to insert it into the phrase.</p>
+      <p><strong>Preview.</strong> Shows the phrase with sample values, such as set 1, Squats, and 10 seconds left.</p>
+      <p><strong>Unknown variable</strong> warning. Appears if the phrase uses a name the app does not recognise.</p>
+      <p><strong>Listen.</strong> Speaks the preview now.</p>
+      <p><strong>Add speech moment.</strong> Adds a new moment. You can have up to 40.</p>
+
+      <h2>Bottom of the page</h2>
+      <p><strong>Reset speech to defaults.</strong> Puts voices, step names, variables, and speech moments back to the original speech setup. Press Save afterwards to keep that reset.</p>
+      <p><strong>Save.</strong> Same as the Save button at the top.</p>
+    </div>
+  </div>
 </main>
 
 <div class="modal-backdrop" id="speechHelp" hidden>
@@ -843,7 +1015,8 @@ const state = {
   settingsDirty: false,
   userTimers: [],
   loadedTimerId: '',
-  libraryPick: ''
+  libraryPick: '',
+  helpFrom: 'settings'
 };
 
 const $ = (id) => document.getElementById(id);
@@ -2460,10 +2633,10 @@ function setSettingsLocked(locked) {
 }
 
 function showPage(name) {
-  const settings = name === 'settings';
-  $('timerPage').hidden = settings;
-  $('settingsPage').hidden = !settings;
-  document.title = settings ? 'Settings' : 'Interval timer';
+  $('timerPage').hidden = name !== 'timer';
+  $('settingsPage').hidden = name !== 'settings';
+  $('helpPage').hidden = name !== 'help';
+  document.title = name === 'settings' ? 'Settings' : (name === 'help' ? 'Settings help' : 'Interval timer');
 }
 
 function goSettings() {
@@ -2474,22 +2647,37 @@ function goSettings() {
 }
 
 function goTimer(replace) {
-  if (location.hash === '#settings') {
+  if (location.hash === '#settings' || location.hash === '#help') {
     history.replaceState(null, '', location.pathname + location.search);
   }
   showPage('timer');
 }
 
+function goHelp() {
+  state.helpFrom = location.hash === '#settings' || !$('settingsPage').hidden ? 'settings' : 'timer';
+  if (location.hash !== '#help') { location.hash = 'help'; }
+  else { showPage('help'); }
+}
+
+function leaveHelp() {
+  if (state.helpFrom === 'settings' && !settingsLocked()) { goSettings(); }
+  else { goTimer(false); }
+}
+
 function syncPageFromHash() {
+  if (location.hash === '#help') {
+    showPage('help');
+    return;
+  }
   if (location.hash === '#settings') {
     if (settingsLocked()) { goTimer(true); return; }
     if (!state.settingsDirty) { setSaveStatus(''); }
     showPage('settings');
     return;
   }
-  if (!$('settingsPage').hidden && state.settingsDirty) {
+  if (state.settingsDirty) {
     if (!window.confirm('Discard unsaved settings?')) {
-      location.hash = 'settings';
+      location.hash = !$('helpPage').hidden ? 'help' : 'settings';
       return;
     }
     discardUnsavedSettings();
@@ -2637,6 +2825,8 @@ $('resetBtn').addEventListener('click', reset);
 $('themeBtn').addEventListener('click', toggleTheme);
 $('settingsBtn').addEventListener('click', goSettings);
 $('settingsBackBtn').addEventListener('click', leaveSettings);
+$('settingsHelpBtn').addEventListener('click', goHelp);
+$('helpBackBtn').addEventListener('click', leaveHelp);
 $('settingsSaveBtn').addEventListener('click', commitSettings);
 $('settingsSaveBtnBottom').addEventListener('click', commitSettings);
 $('addSetBtn').addEventListener('click', addSet);
@@ -2723,7 +2913,7 @@ document.addEventListener('keydown', (e) => {
     }
     return;
   }
-  if (!$('settingsPage').hidden) { return; }
+  if (!$('settingsPage').hidden || !$('helpPage').hidden) { return; }
   const tag = e.target && e.target.tagName;
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'TEXTAREA' || tag === 'SUMMARY') { return; }
   if (e.code === 'Space') { e.preventDefault(); toggle(); }
