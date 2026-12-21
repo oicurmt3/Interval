@@ -251,6 +251,15 @@ html[data-theme="dark"] .btn-icon svg.theme-icon-sun { display: block; }
   border-top: 1px solid var(--border);
 }
 .settings-savebar .btn { width: 100%; }
+.timer-library { margin-top: var(--space-2); }
+.timer-library .btn, .saved-actions .btn { width: 100%; }
+.saved-actions { display: grid; gap: var(--space-1); margin-top: var(--space-1); }
+.saved-timer { margin-top: var(--space-1); }
+.saved-timer p { margin: 0; }
+.saved-timer .hint { margin-top: 2px; }
+@media (min-width: 640px) {
+  .saved-actions { grid-template-columns: 1fr 1fr; }
+}
 .settings-save-status {
   margin: 0;
   min-height: 1.2em;
@@ -436,6 +445,15 @@ input[type="range"] { width: 100%; min-height: 44px; }
       </div>
     </section>
 
+    <div class="timer-library">
+      <label class="field" for="timerLoadSelect">Saved timer
+        <select id="timerLoadSelect"><option value="">Current timer</option></select>
+      </label>
+      <p class="hint" id="timerLoadDesc"></p>
+      <button type="button" class="btn" id="timerLoadBtn">Load timer</button>
+      <p class="hint" id="timerLibraryStatus" aria-live="polite"></p>
+    </div>
+
     <div class="controls">
       <button type="button" class="btn" id="prevBtn" aria-label="Previous step" disabled>Back</button>
       <button type="button" class="btn btn-primary" id="startBtn">Start</button>
@@ -475,6 +493,27 @@ input[type="range"] { width: 100%; min-height: 44px; }
     <div class="settings-panel">
       <fieldset id="settingsFields">
         <p class="hint">Press Save to keep changes. Back without saving discards them.</p>
+
+        <div class="settings-group">
+          <div class="settings-group-head"><h2>Saved timers</h2></div>
+          <p class="hint">Name and describe this timer, then save it on the server. Load brings that timer back.</p>
+          <label class="field" for="timerName">Name
+            <input type="text" id="timerName" maxlength="60" autocomplete="off">
+          </label>
+          <label class="field" for="timerDesc">Description
+            <textarea id="timerDesc" maxlength="240"></textarea>
+          </label>
+          <label class="field" for="timerSaveKey">Save key
+            <input type="password" id="timerSaveKey" maxlength="80" autocomplete="off">
+          </label>
+          <p class="hint">The save key is kept on this device. Saving or deleting a server timer needs it.</p>
+          <div class="saved-actions">
+            <button type="button" class="btn btn-primary" id="timerSaveBtn">Save timer</button>
+            <button type="button" class="btn" id="timerSaveAsBtn">Save as new</button>
+          </div>
+          <p class="hint" id="savedTimerStatus" aria-live="polite"></p>
+          <div id="savedTimerList"></div>
+        </div>
 
         <div class="settings-group">
           <div class="settings-group-head"><h2>Get ready</h2></div>
@@ -626,6 +665,7 @@ input[type="range"] { width: 100%; min-height: 44px; }
    - Speech: moments and variables are fully editable.
    ================================================================ */
 
+const SAVE_KEY_STORE = 'intervalTimer.saveKey';
 const STORAGE_KEY = 'intervalTimer.settings.v4';
 const STORAGE_KEY_V3 = 'intervalTimer.settings.v3';
 const THEME_KEY = 'intervalTimer.theme';
@@ -741,7 +781,10 @@ const state = {
   installEvent: null,
   lastPhraseId: null,
   openSet: 0,
-  settingsDirty: false
+  settingsDirty: false,
+  savedTimers: [],
+  loadedTimerId: '',
+  csrf: ''
 };
 
 const $ = (id) => document.getElementById(id);
@@ -2329,6 +2372,8 @@ function settingsLocked() {
 
 function setSettingsLocked(locked) {
   $('settingsFields').disabled = locked;
+  $('timerLoadSelect').disabled = locked;
+  $('timerLoadBtn').disabled = locked;
   $('settingsBtn').disabled = locked;
   $('settingsLockHint').hidden = !locked;
   if (locked && location.hash === '#settings') { goTimer(true); }
@@ -2518,6 +2563,20 @@ $('addSetBtn').addEventListener('click', addSet);
 $('addVarBtn').addEventListener('click', addCustomVar);
 $('addCueBtn').addEventListener('click', addCue);
 $('resetSpeechBtn').addEventListener('click', resetSpeech);
+$('timerLoadSelect').addEventListener('change', updateLoadDescription);
+$('timerLoadBtn').addEventListener('click', () => { loadSavedTimer($('timerLoadSelect').value); });
+$('timerSaveBtn').addEventListener('click', () => { saveSavedTimer(false); });
+$('timerSaveAsBtn').addEventListener('click', () => { saveSavedTimer(true); });
+$('savedTimerList').addEventListener('click', (e) => {
+  const load = e.target.closest('button[data-load-timer]');
+  if (load) { loadSavedTimer(load.dataset.loadTimer); return; }
+  const del = e.target.closest('button[data-delete-timer]');
+  if (del) { deleteSavedTimer(del.dataset.deleteTimer); }
+});
+$('timerSaveKey').addEventListener('change', () => {
+  const key = $('timerSaveKey').value.trim();
+  if (key) { rememberSaveKey(key); }
+});
 $('speechHelpBtn').addEventListener('click', openSpeechHelp);
 $('speechHelpClose').addEventListener('click', closeSpeechHelp);
 $('speechHelp').addEventListener('click', (e) => {
@@ -2638,6 +2697,183 @@ function setupPwaHints() {
   $('wakeHint').hidden = ('wakeLock' in navigator);
 }
 
+function setLibraryStatus(text) {
+  const msg = text || '';
+  if ($('savedTimerStatus')) { $('savedTimerStatus').textContent = msg; }
+  if ($('timerLibraryStatus')) { $('timerLibraryStatus').textContent = msg; }
+}
+
+function currentSaveKey() {
+  const typed = $('timerSaveKey') ? $('timerSaveKey').value.trim() : '';
+  if (typed) { return typed; }
+  try { return localStorage.getItem(SAVE_KEY_STORE) || ''; } catch (err) { return ''; }
+}
+
+function rememberSaveKey(key) {
+  try { localStorage.setItem(SAVE_KEY_STORE, key); } catch (err) { /* private mode */ }
+  if ($('timerSaveKey')) { $('timerSaveKey').value = key; }
+}
+
+async function apiPost(action, body) {
+  const res = await fetch('./api.php?action=' + encodeURIComponent(action), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify(body || {})
+  });
+  let data = null;
+  try { data = await res.json(); } catch (err) { data = null; }
+  if (!res.ok || !data || data.ok !== true) {
+    const msg = data && data.error ? data.error : 'Server request failed.';
+    throw new Error(msg);
+  }
+  return data;
+}
+
+async function ensureCsrf() {
+  if (state.csrf) { return state.csrf; }
+  const res = await fetch('./api.php?action=csrf', { credentials: 'same-origin', cache: 'no-store' });
+  const data = await res.json();
+  if (!data || !data.csrf) { throw new Error('Could not start a save session.'); }
+  state.csrf = data.csrf;
+  return state.csrf;
+}
+
+function renderSavedTimers() {
+  const select = $('timerLoadSelect');
+  const current = state.loadedTimerId;
+  select.textContent = '';
+  const blank = document.createElement('option');
+  blank.value = '';
+  blank.textContent = 'Current timer';
+  select.appendChild(blank);
+  const list = $('savedTimerList');
+  list.textContent = '';
+  if (!state.savedTimers.length) {
+    list.appendChild(el('p', 'hint', 'No saved timers on the server yet.'));
+  }
+  state.savedTimers.forEach((timer) => {
+    const opt = document.createElement('option');
+    opt.value = timer.id;
+    opt.textContent = timer.name;
+    select.appendChild(opt);
+
+    const card = el('div', 'card saved-timer');
+    card.appendChild(el('p', '', timer.name));
+    if (timer.description) { card.appendChild(el('p', 'hint', timer.description)); }
+    const actions = el('div', 'saved-actions');
+    const load = el('button', 'btn btn-small', 'Load');
+    load.type = 'button';
+    load.dataset.loadTimer = timer.id;
+    const del = el('button', 'btn btn-small btn-danger', 'Delete');
+    del.type = 'button';
+    del.dataset.deleteTimer = timer.id;
+    actions.appendChild(load);
+    actions.appendChild(del);
+    card.appendChild(actions);
+    list.appendChild(card);
+  });
+  select.value = current && state.savedTimers.some((t) => t.id === current) ? current : '';
+  updateLoadDescription();
+}
+
+function updateLoadDescription() {
+  const id = $('timerLoadSelect').value;
+  const timer = state.savedTimers.find((t) => t.id === id);
+  $('timerLoadDesc').textContent = timer && timer.description ? timer.description : '';
+}
+
+async function refreshSavedTimers() {
+  try {
+    const data = await apiPost('list', {});
+    state.savedTimers = Array.isArray(data.timers) ? data.timers : [];
+    renderSavedTimers();
+  } catch (err) {
+    setLibraryStatus(err.message || 'Could not load saved timers.');
+  }
+}
+
+function applyLoadedTimer(timer) {
+  state.settings = defaultSettings();
+  applySavedCore(timer.settings || {});
+  mergeSpeechV4(state.settings.speech, timer.settings && timer.settings.speech);
+  saveSettings();
+  state.settingsDirty = false;
+  state.loadedTimerId = timer.id;
+  $('timerName').value = timer.name || '';
+  $('timerDesc').value = timer.description || '';
+  renderSetInputs();
+  refreshSpeechUi();
+  writeInputs();
+  populateVoices();
+  if (!state.started) { buildPhases(); render(); }
+  renderSavedTimers();
+  setLibraryStatus('Loaded ' + timer.name);
+  setSaveStatus('Saved');
+}
+
+async function loadSavedTimer(id) {
+  if (!id) { setLibraryStatus('Choose a saved timer.'); return; }
+  if (settingsLocked()) { setLibraryStatus('Reset the workout before loading a timer.'); return; }
+  if (state.settingsDirty && !window.confirm('Load this timer and discard unsaved settings?')) { return; }
+  try {
+    const data = await apiPost('load', { id: id });
+    applyLoadedTimer(data.timer);
+  } catch (err) {
+    setLibraryStatus(err.message || 'Could not load that timer.');
+  }
+}
+
+async function saveSavedTimer(asNew) {
+  readInputs();
+  const name = $('timerName').value.trim();
+  const description = $('timerDesc').value.trim();
+  const key = currentSaveKey();
+  if (!name) { setLibraryStatus('Enter a timer name.'); return; }
+  if (!key) { setLibraryStatus('Enter the save key.'); return; }
+  try {
+    const csrf = await ensureCsrf();
+    const id = asNew ? '' : state.loadedTimerId;
+    const data = await apiPost('save', {
+      csrf: csrf,
+      saveKey: key,
+      id: id,
+      name: name,
+      description: description,
+      settings: state.settings
+    });
+    rememberSaveKey(key);
+    state.loadedTimerId = data.timer.id;
+    saveSettings();
+    state.settingsDirty = false;
+    setSaveStatus('Saved');
+    await refreshSavedTimers();
+    setLibraryStatus(asNew || !id ? 'Saved new timer.' : 'Updated timer.');
+  } catch (err) {
+    if (String(err.message).indexOf('Session expired') >= 0) { state.csrf = ''; }
+    setLibraryStatus(err.message || 'Could not save the timer.');
+  }
+}
+
+async function deleteSavedTimer(id) {
+  const timer = state.savedTimers.find((t) => t.id === id);
+  const label = timer ? timer.name : 'this timer';
+  if (!window.confirm('Delete ' + label + ' from the server?')) { return; }
+  const key = currentSaveKey();
+  if (!key) { setLibraryStatus('Enter the save key.'); return; }
+  try {
+    const csrf = await ensureCsrf();
+    await apiPost('delete', { csrf: csrf, saveKey: key, id: id });
+    rememberSaveKey(key);
+    if (state.loadedTimerId === id) { state.loadedTimerId = ''; }
+    await refreshSavedTimers();
+    setLibraryStatus('Deleted ' + label + '.');
+  } catch (err) {
+    if (String(err.message).indexOf('Session expired') >= 0) { state.csrf = ''; }
+    setLibraryStatus(err.message || 'Could not delete the timer.');
+  }
+}
+
 applyTheme(currentTheme());
 loadSettings();
 renderSetInputs();
@@ -2652,6 +2888,11 @@ render();
 setupPwaHints();
 syncPageFromHash();
 registerServiceWorker();
+try {
+  const savedKey = localStorage.getItem(SAVE_KEY_STORE);
+  if (savedKey) { $('timerSaveKey').value = savedKey; }
+} catch (err) { /* private mode */ }
+refreshSavedTimers();
 </script>
 </body>
 </html>

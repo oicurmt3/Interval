@@ -1,6 +1,10 @@
 DirectoryIndex index.html
 Options -Indexes
 
+<FilesMatch "^(config.*\.php)$">
+  Require all denied
+</FilesMatch>
+
 <IfModule mod_mime.c>
   AddType application/manifest+json .webmanifest
   AddType application/javascript .js
