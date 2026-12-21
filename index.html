@@ -295,6 +295,19 @@ html[data-theme="dark"] .btn-icon svg.theme-icon-sun { display: block; }
 .settings-group-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-1); margin-bottom: var(--space-1); }
 .settings-group h2, .settings-group h3 { font-size: 1rem; margin: 0 0 var(--space-1); }
 .settings-group-head h2 { margin: 0; }
+.settings-group h2.set-heading { font-size: 1.4rem; margin: 0 0 var(--space-1); }
+.set-name-row { display: flex; align-items: center; gap: var(--space-1); }
+.set-name-row input { flex: 1; min-width: 0; }
+.set-name-row .btn-icon {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .settings-group-head .btn-icon,
 .card-head .btn-icon {
   width: 44px;
@@ -453,7 +466,6 @@ input[type="range"] { width: 100%; min-height: 44px; }
   align-items: center;
   justify-content: center;
 }
-.cue-label-row .check { flex-shrink: 0; margin: 0; }
 .var-hide-toggle[aria-pressed="true"] { color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1149,8 +1161,18 @@ function renderSetInputs() {
 
   state.settings.sets.forEach((set, i) => {
     const group = el('div', 'settings-group');
-    const head = el('div', 'settings-group-head');
-    head.appendChild(el('h2', '', 'Set ' + (i + 1)));
+    group.appendChild(el('h2', 'set-heading', 'Set ' + (i + 1)));
+
+    const nameField = el('div', 'field');
+    const nameCaption = el('label', '', 'Name (optional, for example Squats)');
+    nameCaption.setAttribute('for', 'set' + i + 'Name');
+    const nameRow = el('div', 'set-name-row');
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.id = 'set' + i + 'Name';
+    nameInput.maxLength = 40;
+    nameInput.autocomplete = 'off';
+    nameRow.appendChild(nameInput);
     if (count > 1) {
       const rm = el('button', 'btn btn-icon btn-small btn-danger');
       rm.type = 'button';
@@ -1158,21 +1180,11 @@ function renderSetInputs() {
       rm.setAttribute('title', 'Remove set ' + (i + 1));
       rm.dataset.remove = String(i);
       rm.appendChild(trashIcon());
-      head.appendChild(rm);
+      nameRow.appendChild(rm);
     }
-    group.appendChild(head);
-
-    const nameRow = el('div', 'field-row field-row-1');
-    const nameLabel = el('label', 'field', 'Name (optional, for example Squats)');
-    nameLabel.setAttribute('for', 'set' + i + 'Name');
-    const nameInput = document.createElement('input');
-    nameInput.type = 'text';
-    nameInput.id = 'set' + i + 'Name';
-    nameInput.maxLength = 40;
-    nameInput.autocomplete = 'off';
-    nameLabel.appendChild(nameInput);
-    nameRow.appendChild(nameLabel);
-    group.appendChild(nameRow);
+    nameField.appendChild(nameCaption);
+    nameField.appendChild(nameRow);
+    group.appendChild(nameField);
 
     const modeRow = el('div', 'field-row field-row-1');
     const modeLabel = el('label', 'field', 'Set length');
@@ -1345,14 +1357,6 @@ function renderSpeechMoments() {
     const card = el('div', 'card');
     card.dataset.cueId = id;
 
-    const onLabel = el('label', 'check');
-    onLabel.setAttribute('for', 'cueOn_' + id);
-    const onInput = document.createElement('input');
-    onInput.type = 'checkbox';
-    onInput.id = 'cueOn_' + id;
-    onLabel.appendChild(onInput);
-    onLabel.appendChild(document.createTextNode(' On'));
-
     const nameField = el('div', 'field');
     const nameCaption = el('label', '', 'Name');
     nameCaption.setAttribute('for', 'cueLabel_' + id);
@@ -1368,7 +1372,6 @@ function renderSpeechMoments() {
     rm.setAttribute('aria-label', 'Delete ' + cue.label);
     rm.setAttribute('title', 'Delete ' + cue.label);
     rm.appendChild(trashIcon());
-    nameRow.appendChild(onLabel);
     nameRow.appendChild(nameInput);
     nameRow.appendChild(rm);
     nameField.appendChild(nameCaption);
@@ -1516,8 +1519,7 @@ function updateRangeLabels() {
 function writeCueValues() {
   state.settings.speech.cues.forEach((cue) => {
     const id = cue.id;
-    if (!$('cueOn_' + id)) { return; }
-    $('cueOn_' + id).checked = cue.on;
+    if (!$('cueLabel_' + id)) { return; }
     $('cueLabel_' + id).value = cue.label;
     $('cueTrigger_' + id).value = cue.trigger;
     if ($('cuePhase_' + id)) { $('cuePhase_' + id).value = cue.phase; }
@@ -1682,7 +1684,7 @@ function readInputs() {
     return cleanCue({
       id: cue.id,
       builtin: cue.builtin,
-      on: $('cueOn_' + id).checked,
+      on: true,
       label: $('cueLabel_' + id).value,
       text: $('cueText_' + id).value,
       trigger: $('cueTrigger_' + id).value,
@@ -1751,7 +1753,6 @@ function fillSpeechHelp() {
 
   body.appendChild(el('h3', '', 'Speech moment controls'));
   const controls = document.createElement('dl');
-  helpItem(controls, 'On', 'Turns this moment on or off. Off moments stay saved and stay silent.');
   helpItem(controls, 'Name', 'A label for you. It is not spoken.');
   helpItem(controls, 'When', 'The rule that decides when the phrase is spoken.');
   helpItem(controls, 'Step', 'Limits the moment to Ready, Exercise, Rest, or Any step.');
