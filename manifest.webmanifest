@@ -1,9 +1,9 @@
 {
-  "id": "./interval-timer.html",
+  "id": "./",
   "name": "Interval timer",
   "short_name": "Interval",
   "description": "Exercise and rest interval timer with spoken cues.",
-  "start_url": "./interval-timer.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

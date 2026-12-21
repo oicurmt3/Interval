@@ -1,4 +1,4 @@
-DirectoryIndex index.html interval-timer.html
+DirectoryIndex index.html
 Options -Indexes
 
 <IfModule mod_mime.c>
