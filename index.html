@@ -257,6 +257,7 @@ html[data-theme="dark"] .btn-icon svg.theme-icon-sun { display: block; }
 .saved-timer { margin-top: var(--space-1); }
 .saved-timer p { margin: 0; }
 .saved-timer .hint { margin-top: 2px; }
+.timer-cat { margin: var(--space-2) 0 0; font-size: 0.95rem; }
 @media (min-width: 640px) {
   .saved-actions { grid-template-columns: 1fr 1fr; }
 }
@@ -446,7 +447,7 @@ input[type="range"] { width: 100%; min-height: 44px; }
     </section>
 
     <div class="timer-library">
-      <label class="field" for="timerLoadSelect">Saved timer
+      <label class="field" for="timerLoadSelect">Timer
         <select id="timerLoadSelect"><option value="">Current timer</option></select>
       </label>
       <p class="hint" id="timerLoadDesc"></p>
@@ -496,17 +497,13 @@ input[type="range"] { width: 100%; min-height: 44px; }
 
         <div class="settings-group">
           <div class="settings-group-head"><h2>Saved timers</h2></div>
-          <p class="hint">Name and describe this timer, then save it on the server. Load brings that timer back.</p>
+          <p class="hint">Load a premade timer or one of yours. Yours are saved on this device only. Editing a premade timer and pressing Save stores your own copy.</p>
           <label class="field" for="timerName">Name
             <input type="text" id="timerName" maxlength="60" autocomplete="off">
           </label>
           <label class="field" for="timerDesc">Description
             <textarea id="timerDesc" maxlength="240"></textarea>
           </label>
-          <label class="field" for="timerSaveKey">Save key
-            <input type="password" id="timerSaveKey" maxlength="80" autocomplete="off">
-          </label>
-          <p class="hint">The save key is kept on this device. Saving or deleting a server timer needs it.</p>
           <div class="saved-actions">
             <button type="button" class="btn btn-primary" id="timerSaveBtn">Save timer</button>
             <button type="button" class="btn" id="timerSaveAsBtn">Save as new</button>
@@ -665,7 +662,8 @@ input[type="range"] { width: 100%; min-height: 44px; }
    - Speech: moments and variables are fully editable.
    ================================================================ */
 
-const SAVE_KEY_STORE = 'intervalTimer.saveKey';
+const USER_TIMERS_KEY = 'intervalTimer.userTimers.v1';
+const ACTIVE_TIMER_KEY = 'intervalTimer.activeTimer.v1';
 const STORAGE_KEY = 'intervalTimer.settings.v4';
 const STORAGE_KEY_V3 = 'intervalTimer.settings.v3';
 const THEME_KEY = 'intervalTimer.theme';
@@ -782,9 +780,8 @@ const state = {
   lastPhraseId: null,
   openSet: 0,
   settingsDirty: false,
-  savedTimers: [],
-  loadedTimerId: '',
-  csrf: ''
+  userTimers: [],
+  loadedTimerId: ''
 };
 
 const $ = (id) => document.getElementById(id);
@@ -1032,8 +1029,10 @@ function discardUnsavedSettings() {
 }
 
 function commitSettings() {
+  const wasDirty = state.settingsDirty;
   readInputs();
   saveSettings();
+  if (wasDirty) { persistEditedTimer(); }
   state.settingsDirty = false;
   renderSetInputs();
   refreshSpeechUi();
@@ -2573,10 +2572,6 @@ $('savedTimerList').addEventListener('click', (e) => {
   const del = e.target.closest('button[data-delete-timer]');
   if (del) { deleteSavedTimer(del.dataset.deleteTimer); }
 });
-$('timerSaveKey').addEventListener('change', () => {
-  const key = $('timerSaveKey').value.trim();
-  if (key) { rememberSaveKey(key); }
-});
 $('speechHelpBtn').addEventListener('click', openSpeechHelp);
 $('speechHelpClose').addEventListener('click', closeSpeechHelp);
 $('speechHelp').addEventListener('click', (e) => {
@@ -2697,46 +2692,114 @@ function setupPwaHints() {
   $('wakeHint').hidden = ('wakeLock' in navigator);
 }
 
+function presetSet(name, mode, min, cycles, ex, rest) {
+  return { name: name, mode: mode, min: min, cycles: cycles, ex: ex, rest: rest };
+}
+
+function presetTimer(id, category, name, description, readyS, sets, skipFinalRest) {
+  const settings = defaultSettings();
+  settings.readyS = readyS;
+  settings.skipFinalRest = !!skipFinalRest;
+  settings.sets = sets.map(cleanSet);
+  return { id: 'preset:' + id, kind: 'preset', category: category, name: name, description: description, settings: settings };
+}
+
+const PRESET_TIMERS = [
+  presetTimer('tabata', 'HIIT', 'Classic Tabata', 'Eight rounds of 20 seconds hard and 10 seconds easy.', 10, [presetSet('Tabata', 'cycles', 4, 8, 20, 10)]),
+  presetTimer('tabata2', 'HIIT', 'Double Tabata', 'Two Tabata blocks with a one-minute break between them.', 10, [presetSet('Block 1', 'cycles', 4, 8, 20, 10), presetSet('Block 2', 'cycles', 4, 8, 20, 10)]),
+  presetTimer('thirty', 'HIIT', '30/30 intervals', 'Ten rounds of 30 seconds work and 30 seconds rest.', 10, [presetSet('Intervals', 'cycles', 10, 10, 30, 30)]),
+  presetTimer('forty', 'HIIT', '40/20 HIIT', 'Twelve rounds of 40 seconds work and 20 seconds rest.', 10, [presetSet('HIIT', 'cycles', 12, 12, 40, 20)]),
+  presetTimer('sprint', 'HIIT', '15-second sprints', 'Sixteen short sprints with equal recovery.', 8, [presetSet('Sprints', 'cycles', 8, 16, 15, 15)]),
+  presetTimer('emom', 'HIIT', 'Ten-minute EMOM', 'Forty seconds of work at the start of each minute.', 10, [presetSet('EMOM', 'minutes', 10, 10, 40, 20)]),
+  presetTimer('pyramid', 'HIIT', 'HIIT pyramid', 'Work builds from 20 to 40 seconds, then back down.', 10, [presetSet('20s', 'cycles', 2, 3, 20, 20), presetSet('30s', 'cycles', 2, 3, 30, 20), presetSet('40s', 'cycles', 3, 3, 40, 20), presetSet('20s finish', 'cycles', 2, 3, 20, 20)]),
+  presetTimer('squat', 'Strength', 'Squat rounds', 'Eight rounds of 40 seconds squats and 20 seconds rest.', 10, [presetSet('Squats', 'cycles', 8, 8, 40, 20)]),
+  presetTimer('push', 'Strength', 'Push circuit', 'Push-ups, then a short rest, for eight rounds.', 10, [presetSet('Push-ups', 'cycles', 8, 8, 45, 15)]),
+  presetTimer('superset', 'Strength', 'Upper supersets', 'Two upper-body moves, 30 seconds each, with little rest.', 10, [presetSet('Push', 'cycles', 6, 6, 30, 10), presetSet('Pull', 'cycles', 6, 6, 30, 30)]),
+  presetTimer('legs', 'Strength', 'Leg strength', 'Longer work sets for squats, lunges, and hinges.', 15, [presetSet('Squats', 'cycles', 5, 4, 50, 40), presetSet('Lunges', 'cycles', 5, 4, 50, 40), presetSet('Hinge', 'cycles', 5, 4, 50, 40)]),
+  presetTimer('core', 'Strength', 'Core circuit', 'Plank, hollow hold, and side plank with short rests.', 10, [presetSet('Plank', 'cycles', 4, 4, 30, 15), presetSet('Hollow', 'cycles', 4, 4, 30, 15), presetSet('Side plank', 'cycles', 4, 4, 30, 20)]),
+  presetTimer('fullstrength', 'Strength', 'Full-body strength', 'Five moves, three rounds, 40 seconds on and 20 off.', 10, [presetSet('Round moves', 'cycles', 15, 15, 40, 20)]),
+  presetTimer('heavy', 'Strength', 'Heavy sets', 'Six slow strength sets with a full minute of rest.', 15, [presetSet('Heavy', 'cycles', 12, 6, 45, 60)]),
+  presetTimer('runwalk', 'Cardio', 'Run-walk', 'One minute running, one minute walking, for 20 minutes.', 10, [presetSet('Run-walk', 'minutes', 20, 10, 60, 60)]),
+  presetTimer('tempo', 'Cardio', 'Tempo repeats', 'Three minutes steady, one minute easy, six times.', 15, [presetSet('Tempo', 'cycles', 24, 6, 180, 60)]),
+  presetTimer('bike', 'Cardio', 'Bike efforts', 'Forty-five seconds hard, fifteen seconds easy.', 10, [presetSet('Bike', 'cycles', 12, 12, 45, 15)]),
+  presetTimer('stairs', 'Cardio', 'Stair intervals', 'Thirty seconds climbing, thirty seconds down or rest.', 10, [presetSet('Stairs', 'minutes', 16, 16, 30, 30)]),
+  presetTimer('steady', 'Cardio', 'Steady cardio', 'Twenty minutes of steady work with no rest steps.', 10, [presetSet('Steady', 'minutes', 20, 1, 60, 0)], true),
+  presetTimer('fartlek', 'Cardio', 'Fartlek mix', 'Easy, surge, and recover pieces in one session.', 10, [presetSet('Easy', 'cycles', 6, 3, 90, 30), presetSet('Surge', 'cycles', 8, 8, 40, 20), presetSet('Recover', 'minutes', 4, 2, 90, 30)]),
+  presetTimer('long', 'Cardio', 'Long intervals', 'Five rounds of two minutes work and one minute rest.', 15, [presetSet('Long', 'cycles', 15, 5, 120, 60)]),
+  presetTimer('stretch', 'Mobility', 'Full-body stretch', 'Hold each stretch for 30 seconds, then switch.', 8, [presetSet('Stretch', 'cycles', 10, 10, 30, 10)]),
+  presetTimer('yoga', 'Mobility', 'Yoga flow', 'Forty-five seconds in each pose, with a short changeover.', 8, [presetSet('Flow', 'minutes', 15, 15, 45, 15)]),
+  presetTimer('hips', 'Mobility', 'Hip openers', 'Six hip positions, held for 40 seconds each side pattern.', 8, [presetSet('Hips', 'cycles', 8, 8, 40, 15)]),
+  presetTimer('morning', 'Mobility', 'Morning mobility', 'Short 20-second moves to loosen up.', 5, [presetSet('Wake up', 'cycles', 6, 12, 20, 10)]),
+  presetTimer('desk', 'Mobility', 'Desk reset', 'A five-minute break of 20-second mobility drills.', 5, [presetSet('Desk', 'minutes', 5, 10, 20, 10)]),
+  presetTimer('cooldown', 'Mobility', 'Cooldown holds', 'Easy holds after training, 40 seconds on and 15 off.', 5, [presetSet('Cooldown', 'cycles', 8, 8, 40, 15)]),
+  presetTimer('shoulders', 'Mobility', 'Shoulder circles', 'Gentle shoulder and upper-back mobility.', 5, [presetSet('Shoulders', 'cycles', 6, 8, 25, 10)]),
+  presetTimer('first', 'Beginner', 'First workout', 'Short work and longer rest while you learn the timer.', 10, [presetSet('Easy start', 'cycles', 8, 6, 20, 40)]),
+  presetTimer('walk', 'Beginner', 'Walk intervals', 'Brisk walking with easy walking recoveries.', 10, [presetSet('Walk', 'minutes', 15, 10, 60, 30)]),
+  presetTimer('tenmin', 'Beginner', 'Ten-minute starter', 'A short full session of 25 seconds work and 35 rest.', 10, [presetSet('Starter', 'minutes', 10, 10, 25, 35)]),
+  presetTimer('gentle', 'Beginner', 'Gentle intervals', 'Fifteen seconds moving, forty-five seconds easy.', 10, [presetSet('Gentle', 'cycles', 8, 8, 15, 45)]),
+  presetTimer('learn', 'Beginner', 'Learn the controls', 'Very short steps so you can try Start, Next, and Reset.', 5, [presetSet('Practice', 'cycles', 2, 4, 10, 10)]),
+  presetTimer('easybody', 'Beginner', 'Easy full body', 'Three simple moves with generous rest.', 10, [presetSet('Squat', 'cycles', 4, 3, 20, 40), presetSet('Push', 'cycles', 4, 3, 15, 40), presetSet('March', 'cycles', 4, 3, 30, 30)])
+];
+
 function setLibraryStatus(text) {
   const msg = text || '';
   if ($('savedTimerStatus')) { $('savedTimerStatus').textContent = msg; }
   if ($('timerLibraryStatus')) { $('timerLibraryStatus').textContent = msg; }
 }
 
-function currentSaveKey() {
-  const typed = $('timerSaveKey') ? $('timerSaveKey').value.trim() : '';
-  if (typed) { return typed; }
-  try { return localStorage.getItem(SAVE_KEY_STORE) || ''; } catch (err) { return ''; }
-}
-
-function rememberSaveKey(key) {
-  try { localStorage.setItem(SAVE_KEY_STORE, key); } catch (err) { /* private mode */ }
-  if ($('timerSaveKey')) { $('timerSaveKey').value = key; }
-}
-
-async function apiPost(action, body) {
-  const res = await fetch('./api.php?action=' + encodeURIComponent(action), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'same-origin',
-    body: JSON.stringify(body || {})
-  });
-  let data = null;
-  try { data = await res.json(); } catch (err) { data = null; }
-  if (!res.ok || !data || data.ok !== true) {
-    const msg = data && data.error ? data.error : 'Server request failed.';
-    throw new Error(msg);
+function loadUserTimers() {
+  try {
+    const raw = localStorage.getItem(USER_TIMERS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    state.userTimers = Array.isArray(parsed) ? parsed.filter((t) => t && typeof t.id === 'string' && t.id.indexOf('user:') === 0) : [];
+  } catch (err) {
+    state.userTimers = [];
   }
-  return data;
+  try {
+    const active = localStorage.getItem(ACTIVE_TIMER_KEY);
+    state.loadedTimerId = typeof active === 'string' ? active : '';
+  } catch (err) {
+    state.loadedTimerId = '';
+  }
 }
 
-async function ensureCsrf() {
-  if (state.csrf) { return state.csrf; }
-  const res = await fetch('./api.php?action=csrf', { credentials: 'same-origin', cache: 'no-store' });
-  const data = await res.json();
-  if (!data || !data.csrf) { throw new Error('Could not start a save session.'); }
-  state.csrf = data.csrf;
-  return state.csrf;
+function saveUserTimers() {
+  try {
+    localStorage.setItem(USER_TIMERS_KEY, JSON.stringify(state.userTimers));
+    localStorage.setItem(ACTIVE_TIMER_KEY, state.loadedTimerId || '');
+  } catch (err) {
+    console.warn('Could not save timers on this device', err);
+  }
+}
+
+function findLibraryTimer(id) {
+  return PRESET_TIMERS.find((t) => t.id === id) || state.userTimers.find((t) => t.id === id) || null;
+}
+
+function timerCard(timer, canDelete) {
+  const card = el('div', 'card saved-timer');
+  card.appendChild(el('p', '', timer.name));
+  if (timer.description) { card.appendChild(el('p', 'hint', timer.description)); }
+  const actions = el('div', 'saved-actions');
+  const load = el('button', 'btn btn-small', 'Load');
+  load.type = 'button';
+  load.dataset.loadTimer = timer.id;
+  actions.appendChild(load);
+  if (canDelete) {
+    const del = el('button', 'btn btn-small btn-danger', 'Delete');
+    del.type = 'button';
+    del.dataset.deleteTimer = timer.id;
+    actions.appendChild(del);
+  }
+  card.appendChild(actions);
+  return card;
+}
+
+function addSelectOption(parent, timer) {
+  const opt = document.createElement('option');
+  opt.value = timer.id;
+  opt.textContent = timer.name;
+  parent.appendChild(opt);
 }
 
 function renderSavedTimers() {
@@ -2747,59 +2810,53 @@ function renderSavedTimers() {
   blank.value = '';
   blank.textContent = 'Current timer';
   select.appendChild(blank);
+
+  const categories = [];
+  PRESET_TIMERS.forEach((timer) => {
+    if (categories.indexOf(timer.category) < 0) { categories.push(timer.category); }
+  });
+  categories.forEach((category) => {
+    const group = document.createElement('optgroup');
+    group.label = category;
+    PRESET_TIMERS.filter((t) => t.category === category).forEach((timer) => addSelectOption(group, timer));
+    select.appendChild(group);
+  });
+  if (state.userTimers.length) {
+    const mine = document.createElement('optgroup');
+    mine.label = 'My timers';
+    state.userTimers.forEach((timer) => addSelectOption(mine, timer));
+    select.appendChild(mine);
+  }
+
   const list = $('savedTimerList');
   list.textContent = '';
-  if (!state.savedTimers.length) {
-    list.appendChild(el('p', 'hint', 'No saved timers on the server yet.'));
-  }
-  state.savedTimers.forEach((timer) => {
-    const opt = document.createElement('option');
-    opt.value = timer.id;
-    opt.textContent = timer.name;
-    select.appendChild(opt);
-
-    const card = el('div', 'card saved-timer');
-    card.appendChild(el('p', '', timer.name));
-    if (timer.description) { card.appendChild(el('p', 'hint', timer.description)); }
-    const actions = el('div', 'saved-actions');
-    const load = el('button', 'btn btn-small', 'Load');
-    load.type = 'button';
-    load.dataset.loadTimer = timer.id;
-    const del = el('button', 'btn btn-small btn-danger', 'Delete');
-    del.type = 'button';
-    del.dataset.deleteTimer = timer.id;
-    actions.appendChild(load);
-    actions.appendChild(del);
-    card.appendChild(actions);
-    list.appendChild(card);
+  categories.forEach((category) => {
+    list.appendChild(el('h3', 'timer-cat', category));
+    PRESET_TIMERS.filter((t) => t.category === category).forEach((timer) => list.appendChild(timerCard(timer, false)));
   });
-  select.value = current && state.savedTimers.some((t) => t.id === current) ? current : '';
+  list.appendChild(el('h3', 'timer-cat', 'My timers'));
+  if (!state.userTimers.length) {
+    list.appendChild(el('p', 'hint', 'No timers saved on this device yet.'));
+  }
+  state.userTimers.forEach((timer) => list.appendChild(timerCard(timer, true)));
+
+  select.value = findLibraryTimer(current) ? current : '';
   updateLoadDescription();
 }
 
 function updateLoadDescription() {
-  const id = $('timerLoadSelect').value;
-  const timer = state.savedTimers.find((t) => t.id === id);
+  const timer = findLibraryTimer($('timerLoadSelect').value);
   $('timerLoadDesc').textContent = timer && timer.description ? timer.description : '';
-}
-
-async function refreshSavedTimers() {
-  try {
-    const data = await apiPost('list', {});
-    state.savedTimers = Array.isArray(data.timers) ? data.timers : [];
-    renderSavedTimers();
-  } catch (err) {
-    setLibraryStatus(err.message || 'Could not load saved timers.');
-  }
 }
 
 function applyLoadedTimer(timer) {
   state.settings = defaultSettings();
   applySavedCore(timer.settings || {});
-  mergeSpeechV4(state.settings.speech, timer.settings && timer.settings.speech);
+  if (timer.settings && timer.settings.speech) { mergeSpeechV4(state.settings.speech, timer.settings.speech); }
   saveSettings();
   state.settingsDirty = false;
   state.loadedTimerId = timer.id;
+  saveUserTimers();
   $('timerName').value = timer.name || '';
   $('timerDesc').value = timer.description || '';
   renderSetInputs();
@@ -2812,66 +2869,73 @@ function applyLoadedTimer(timer) {
   setSaveStatus('Saved');
 }
 
-async function loadSavedTimer(id) {
-  if (!id) { setLibraryStatus('Choose a saved timer.'); return; }
+function loadSavedTimer(id) {
+  if (!id) { setLibraryStatus('Choose a timer.'); return; }
   if (settingsLocked()) { setLibraryStatus('Reset the workout before loading a timer.'); return; }
   if (state.settingsDirty && !window.confirm('Load this timer and discard unsaved settings?')) { return; }
-  try {
-    const data = await apiPost('load', { id: id });
-    applyLoadedTimer(data.timer);
-  } catch (err) {
-    setLibraryStatus(err.message || 'Could not load that timer.');
-  }
+  const timer = findLibraryTimer(id);
+  if (!timer) { setLibraryStatus('That timer is not on this device.'); return; }
+  applyLoadedTimer(timer);
 }
 
-async function saveSavedTimer(asNew) {
+function upsertUserTimer(asNew) {
+  const name = ($('timerName').value || '').trim().slice(0, 60);
+  const description = ($('timerDesc').value || '').trim().slice(0, 240);
+  if (!name) { setLibraryStatus('Enter a timer name.'); return false; }
+  const loaded = findLibraryTimer(state.loadedTimerId);
+  const updateExisting = !asNew && loaded && loaded.kind === 'user';
+  const timer = {
+    id: updateExisting ? loaded.id : ('user:' + Date.now().toString(16)),
+    kind: 'user',
+    category: 'My timers',
+    name: name,
+    description: description,
+    settings: JSON.parse(JSON.stringify(state.settings))
+  };
+  if (updateExisting) {
+    state.userTimers = state.userTimers.map((item) => item.id === timer.id ? timer : item);
+  } else {
+    state.userTimers.push(timer);
+  }
+  state.loadedTimerId = timer.id;
+  saveUserTimers();
+  renderSavedTimers();
+  return true;
+}
+
+function saveSavedTimer(asNew) {
   readInputs();
-  const name = $('timerName').value.trim();
-  const description = $('timerDesc').value.trim();
-  const key = currentSaveKey();
-  if (!name) { setLibraryStatus('Enter a timer name.'); return; }
-  if (!key) { setLibraryStatus('Enter the save key.'); return; }
-  try {
-    const csrf = await ensureCsrf();
-    const id = asNew ? '' : state.loadedTimerId;
-    const data = await apiPost('save', {
-      csrf: csrf,
-      saveKey: key,
-      id: id,
-      name: name,
-      description: description,
-      settings: state.settings
-    });
-    rememberSaveKey(key);
-    state.loadedTimerId = data.timer.id;
-    saveSettings();
-    state.settingsDirty = false;
-    setSaveStatus('Saved');
-    await refreshSavedTimers();
-    setLibraryStatus(asNew || !id ? 'Saved new timer.' : 'Updated timer.');
-  } catch (err) {
-    if (String(err.message).indexOf('Session expired') >= 0) { state.csrf = ''; }
-    setLibraryStatus(err.message || 'Could not save the timer.');
-  }
+  saveSettings();
+  if (!upsertUserTimer(asNew)) { return; }
+  state.settingsDirty = false;
+  setSaveStatus('Saved');
+  setLibraryStatus('Saved on this device.');
 }
 
-async function deleteSavedTimer(id) {
-  const timer = state.savedTimers.find((t) => t.id === id);
-  const label = timer ? timer.name : 'this timer';
-  if (!window.confirm('Delete ' + label + ' from the server?')) { return; }
-  const key = currentSaveKey();
-  if (!key) { setLibraryStatus('Enter the save key.'); return; }
-  try {
-    const csrf = await ensureCsrf();
-    await apiPost('delete', { csrf: csrf, saveKey: key, id: id });
-    rememberSaveKey(key);
-    if (state.loadedTimerId === id) { state.loadedTimerId = ''; }
-    await refreshSavedTimers();
-    setLibraryStatus('Deleted ' + label + '.');
-  } catch (err) {
-    if (String(err.message).indexOf('Session expired') >= 0) { state.csrf = ''; }
-    setLibraryStatus(err.message || 'Could not delete the timer.');
+function persistEditedTimer() {
+  const loaded = findLibraryTimer(state.loadedTimerId);
+  if (!loaded) { return; }
+  if (loaded.kind === 'preset') {
+    if (!$('timerName').value.trim() || $('timerName').value.trim() === loaded.name) {
+      $('timerName').value = loaded.name;
+    }
+    if (!$('timerDesc').value.trim()) { $('timerDesc').value = loaded.description || ''; }
+    upsertUserTimer(true);
+    setLibraryStatus('Saved your edited copy on this device.');
+    return;
   }
+  upsertUserTimer(false);
+}
+
+function deleteSavedTimer(id) {
+  const timer = state.userTimers.find((t) => t.id === id);
+  if (!timer) { return; }
+  if (!window.confirm('Delete ' + timer.name + ' from this device?')) { return; }
+  state.userTimers = state.userTimers.filter((t) => t.id !== id);
+  if (state.loadedTimerId === id) { state.loadedTimerId = ''; }
+  saveUserTimers();
+  renderSavedTimers();
+  setLibraryStatus('Deleted ' + timer.name + '.');
 }
 
 applyTheme(currentTheme());
@@ -2888,11 +2952,13 @@ render();
 setupPwaHints();
 syncPageFromHash();
 registerServiceWorker();
-try {
-  const savedKey = localStorage.getItem(SAVE_KEY_STORE);
-  if (savedKey) { $('timerSaveKey').value = savedKey; }
-} catch (err) { /* private mode */ }
-refreshSavedTimers();
+loadUserTimers();
+renderSavedTimers();
+const activeTimer = findLibraryTimer(state.loadedTimerId);
+if (activeTimer) {
+  $('timerName').value = activeTimer.name || '';
+  $('timerDesc').value = activeTimer.description || '';
+}
 </script>
 </body>
 </html>
