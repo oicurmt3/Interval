@@ -2,7 +2,7 @@
 
 /* Service worker: caches the app files so it installs and runs offline.
    Bump CACHE_NAME whenever you change any file, so phones pick up the update. */
-const CACHE_NAME = 'interval-timer-v7';
+const CACHE_NAME = 'interval-timer-v8';
 const APP_PAGE = './interval-timer.html';
 const ASSETS = [
   APP_PAGE,

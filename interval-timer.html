@@ -185,6 +185,21 @@ h1 { font-size: 1.25rem; margin: 0; }
   border-radius: var(--radius);
   padding: var(--space-1) var(--space-2) var(--space-2);
 }
+.settings-savebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.settings-savebar .btn { width: 100%; }
+.settings-save-status {
+  margin: 0;
+  min-height: 1.2em;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
 .settings-panel fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .settings-group { border-top: 1px solid var(--border); padding: var(--space-2) 0; }
 .settings-group:first-child { border-top: 0; }
@@ -326,11 +341,12 @@ input[type="range"] { width: 100%; min-height: 44px; }
     <div class="page-head">
       <button type="button" class="btn btn-back" id="settingsBackBtn">Back</button>
       <h1>Settings</h1>
+      <button type="button" class="btn btn-primary btn-small" id="settingsSaveBtn">Save</button>
     </div>
 
     <div class="settings-panel">
       <fieldset id="settingsFields">
-        <p class="hint">Changes save as you edit. Press Back to return to the timer.</p>
+        <p class="hint">Press Save to keep changes. Back without saving discards them.</p>
 
         <div class="settings-group">
           <div class="settings-group-head"><h2>Get ready</h2></div>
@@ -425,6 +441,10 @@ input[type="range"] { width: 100%; min-height: 44px; }
           <button type="button" class="btn" id="resetSpeechBtn">Reset speech to defaults</button>
         </div>
       </fieldset>
+      <div class="settings-savebar">
+        <p class="settings-save-status" id="settingsSaveStatus" aria-live="polite"></p>
+        <button type="button" class="btn btn-primary" id="settingsSaveBtnBottom">Save</button>
+      </div>
     </div>
   </div>
 </main>
@@ -537,7 +557,8 @@ const state = {
   activeBeeps: new Set(),
   installEvent: null,
   lastPhraseId: null,
-  openSet: 0
+  openSet: 0,
+  settingsDirty: false
 };
 
 const $ = (id) => document.getElementById(id);
@@ -746,6 +767,44 @@ function saveSettings() {
   } catch (err) {
     console.warn('Could not save settings', err);
   }
+}
+
+function setSaveStatus(text) {
+  const status = $('settingsSaveStatus');
+  if (status) { status.textContent = text || ''; }
+}
+
+function markSettingsDirty() {
+  state.settingsDirty = true;
+  setSaveStatus('Unsaved changes');
+}
+
+function discardUnsavedSettings() {
+  state.settings = defaultSettings();
+  loadSettings();
+  renderSetInputs();
+  refreshSpeechUi();
+  if (!state.started) { buildPhases(); render(); }
+  state.settingsDirty = false;
+  setSaveStatus('');
+}
+
+function commitSettings() {
+  readInputs();
+  saveSettings();
+  state.settingsDirty = false;
+  renderSetInputs();
+  refreshSpeechUi();
+  if (!state.started) { buildPhases(); render(); }
+  setSaveStatus('Saved');
+}
+
+function leaveSettings() {
+  if (state.settingsDirty) {
+    if (!window.confirm('Discard unsaved settings?')) { return; }
+    discardUnsavedSettings();
+  }
+  goTimer(false);
 }
 
 /* ---------------- Settings page rendering ---------------- */
@@ -1282,8 +1341,6 @@ function readInputs() {
       minDuration: $('cueMinDur_' + id) ? $('cueMinDur_' + id).value : cue.minDuration
     }, cue);
   });
-
-  saveSettings();
 }
 
 function renameToken(oldKey, newKey) {
@@ -1301,7 +1358,7 @@ function refreshSpeechUi() {
 
 function resetSpeech() {
   state.settings.speech = defaultSpeech();
-  saveSettings();
+  markSettingsDirty();
   populateVoices();
   refreshSpeechUi();
 }
@@ -1311,7 +1368,7 @@ function addSet() {
   const sets = state.settings.sets;
   if (sets.length >= MAX_SETS) { return; }
   sets.push(Object.assign({}, sets[sets.length - 1], { name: '' }));
-  saveSettings();
+  markSettingsDirty();
   renderSetInputs();
   if (!state.started) { buildPhases(); render(); }
 }
@@ -1321,7 +1378,7 @@ function removeSet(index) {
   const sets = state.settings.sets;
   if (sets.length <= 1) { return; }
   sets.splice(index, 1);
-  saveSettings();
+  markSettingsDirty();
   renderSetInputs();
   if (!state.started) { buildPhases(); render(); }
 }
@@ -1335,7 +1392,7 @@ function addCustomVar() {
   const used = knownVarKeys();
   while (used[key]) { n += 1; key = 'custom' + n; }
   list.push({ key: key, label: 'Custom ' + n, value: '' });
-  saveSettings();
+  markSettingsDirty();
   showVarHint('');
   refreshSpeechUi();
   const field = $('customValue_' + (list.length - 1));
@@ -1347,7 +1404,7 @@ function deleteCustomVar(index) {
   const list = state.settings.speech.vars.custom;
   if (index < 0 || index >= list.length) { return; }
   list.splice(index, 1);
-  saveSettings();
+  markSettingsDirty();
   refreshSpeechUi();
 }
 
@@ -1363,7 +1420,7 @@ function addCue() {
     phase: 'exercise',
     seconds: 20
   }));
-  saveSettings();
+  markSettingsDirty();
   renderSpeechMoments();
   writeCueValues();
   const last = cues[cues.length - 1];
@@ -1374,7 +1431,7 @@ function addCue() {
 function deleteCue(id) {
   readInputs();
   state.settings.speech.cues = state.settings.speech.cues.filter((c) => c.id !== id);
-  saveSettings();
+  markSettingsDirty();
   renderSpeechMoments();
   writeCueValues();
 }
@@ -1856,6 +1913,7 @@ function showPage(name) {
 
 function goSettings() {
   if (settingsLocked()) { return; }
+  if (!state.settingsDirty) { setSaveStatus(''); }
   if (location.hash !== '#settings') { location.hash = 'settings'; }
   else { showPage('settings'); }
 }
@@ -1870,10 +1928,18 @@ function goTimer(replace) {
 function syncPageFromHash() {
   if (location.hash === '#settings') {
     if (settingsLocked()) { goTimer(true); return; }
+    if (!state.settingsDirty) { setSaveStatus(''); }
     showPage('settings');
-  } else {
-    showPage('timer');
+    return;
   }
+  if (!$('settingsPage').hidden && state.settingsDirty) {
+    if (!window.confirm('Discard unsaved settings?')) {
+      location.hash = 'settings';
+      return;
+    }
+    discardUnsavedSettings();
+  }
+  showPage('timer');
 }
 
 /* ---------------- Rendering ---------------- */
@@ -1967,6 +2033,7 @@ function onSettingsChange(e) {
   const keyChanged = id && id.indexOf('customKey_') === 0;
   const modeChanged = id && /^set\d+Mode$/.test(id);
   readInputs();
+  markSettingsDirty();
   if (triggerChanged || hideChanged || keyChanged) {
     refreshSpeechUi();
   } else if (modeChanged) {
@@ -1981,6 +2048,7 @@ function onSettingsChange(e) {
 function onSettingsInput(e) {
   const t = e.target;
   if (!t) { return; }
+  markSettingsDirty();
   if (t.type === 'range') { updateRangeLabels(); }
   if (t.id && t.id.indexOf('cueText_') === 0) {
     state.lastPhraseId = t.id;
@@ -1994,7 +2062,9 @@ $('nextBtn').addEventListener('click', () => { skip(1); });
 $('prevBtn').addEventListener('click', () => { skip(-1); });
 $('resetBtn').addEventListener('click', reset);
 $('settingsBtn').addEventListener('click', goSettings);
-$('settingsBackBtn').addEventListener('click', () => { goTimer(false); });
+$('settingsBackBtn').addEventListener('click', leaveSettings);
+$('settingsSaveBtn').addEventListener('click', commitSettings);
+$('settingsSaveBtnBottom').addEventListener('click', commitSettings);
 $('addSetBtn').addEventListener('click', addSet);
 $('addVarBtn').addEventListener('click', addCustomVar);
 $('addCueBtn').addEventListener('click', addCue);
