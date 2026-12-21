@@ -270,7 +270,15 @@ html[data-theme="dark"] .btn-icon svg.theme-icon-sun { display: block; }
 .settings-group:first-child,
 .settings-lead + .settings-group { border-top: 0; }
 .settings-lead { margin: 0 0 var(--space-1); }
-.timer-identity .field { margin-top: var(--space-1); }
+.timer-identity { display: grid; gap: var(--space-1); }
+.timer-identity .saved-actions { margin-top: 0; }
+.timer-identity .hint { margin: 0; }
+.timer-steps {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.timer-steps > .field { margin-bottom: var(--space-1); }
 #readyS { max-width: 8rem; }
 .settings-group-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-1); margin-bottom: var(--space-1); }
 .settings-group h2, .settings-group h3 { font-size: 1rem; margin: 0 0 var(--space-1); }
@@ -522,32 +530,30 @@ input[type="range"] { width: 100%; min-height: 44px; }
           <p class="hint" id="savedTimerStatus" aria-live="polite"></p>
         </div>
 
-        <div class="settings-group timer-identity">
-          <div class="settings-group-head"><h2>Save this timer</h2></div>
-          <label class="field" for="timerName">Name
-            <input type="text" id="timerName" maxlength="60" autocomplete="off">
-          </label>
-          <label class="field" for="timerDesc">Description
-            <textarea id="timerDesc" maxlength="240"></textarea>
-          </label>
-          <div class="saved-actions">
-            <button type="button" class="btn btn-primary" id="timerSaveBtn">Save timer</button>
-            <button type="button" class="btn" id="timerSaveAsBtn">Save as new</button>
-          </div>
-          <p class="hint">Saved on this device only. Editing an example and pressing Save stores your own copy.</p>
-        </div>
-
-        <div class="settings-group">
+        <div class="settings-group current-timer">
           <div class="settings-group-head"><h2>Current timer</h2></div>
-          <label class="field" for="readyS">Ready seconds
-            <input type="number" id="readyS" inputmode="numeric" min="0" max="600">
-          </label>
-        </div>
-
-        <div id="setsContainer"></div>
-
-        <div class="add-row">
-          <button type="button" class="btn" id="addSetBtn">Add set</button>
+          <div class="timer-identity">
+            <label class="field" for="timerName">Name
+              <input type="text" id="timerName" maxlength="60" autocomplete="off">
+            </label>
+            <label class="field" for="timerDesc">Description
+              <textarea id="timerDesc" maxlength="240"></textarea>
+            </label>
+            <div class="saved-actions">
+              <button type="button" class="btn btn-primary" id="timerSaveBtn">Save timer</button>
+              <button type="button" class="btn" id="timerSaveAsBtn">Save as new</button>
+            </div>
+            <p class="hint">Saved on this device only. Editing an example and pressing Save stores your own copy.</p>
+          </div>
+          <div class="timer-steps">
+            <label class="field" for="readyS">Ready seconds
+              <input type="number" id="readyS" inputmode="numeric" min="0" max="600">
+            </label>
+            <div id="setsContainer"></div>
+            <div class="add-row">
+              <button type="button" class="btn" id="addSetBtn">Add set</button>
+            </div>
+          </div>
         </div>
 
         <div class="settings-group">
