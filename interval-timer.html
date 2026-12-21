@@ -1,11 +1,21 @@
 <!DOCTYPE html>
-<html lang="en-AU">
+<html lang="en-AU" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
 <title>Interval timer</title>
-<meta name="theme-color" content="#1f1f1f">
+<meta name="theme-color" content="#e9e8e4" id="themeColorMeta">
+<script>
+(function () {
+  try {
+    var theme = localStorage.getItem('intervalTimer.theme');
+    if (theme === 'dark' || theme === 'light') {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+  } catch (err) {}
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -27,11 +37,45 @@
   --idle: #4a4945;
   --danger: #8a1c1c;
   --focus: #0b57d0;
+  --input-bg: #ffffff;
+  --card-bg: #ffffff;
+  --btn-hover: #ffffff;
+  --btn-hover-border: #8f8d85;
+  --primary-bg: #1f1f1f;
+  --primary-fg: #ffffff;
+  --primary-hover: #3a3a3a;
+  --bar-track: #bdbbb4;
+  --token-bg: #e4e2dc;
   --space-1: 0.5rem;
   --space-2: 1rem;
   --space-3: 1.5rem;
   --radius: 14px;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+html { color-scheme: light; }
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c1c1a;
+  --surface: #2a2a27;
+  --text: #f2f1ec;
+  --muted: #b8b6ae;
+  --border: #4f4e48;
+  --ready: #c4922a;
+  --exercise: #3f9a5c;
+  --rest: #4d8fc0;
+  --done: #8d8d88;
+  --idle: #5c5b56;
+  --danger: #e08080;
+  --focus: #7eb0ff;
+  --input-bg: #1f1f1d;
+  --card-bg: #242421;
+  --btn-hover: #33332f;
+  --btn-hover-border: #6d6b64;
+  --primary-bg: #f2f1ec;
+  --primary-fg: #1c1c1a;
+  --primary-hover: #d8d6cf;
+  --bar-track: #3d3c37;
+  --token-bg: #3a3934;
 }
 
 * { box-sizing: border-box; }
@@ -101,7 +145,7 @@ h1 { font-size: 1.25rem; margin: 0; }
   background: #ffffff;
   transition: width 200ms linear;
 }
-.bar-overall { background: #bdbbb4; }
+.bar-overall { background: var(--bar-track); }
 .bar-overall .bar-fill { background: var(--text); }
 
 /* ---------- Stats ---------- */
@@ -134,15 +178,15 @@ h1 { font-size: 1.25rem; margin: 0; }
   cursor: pointer;
   transition: background-color 200ms ease, border-color 200ms ease, transform 200ms ease;
 }
-.btn:hover { background: #ffffff; border-color: #8f8d85; }
+.btn:hover { background: var(--btn-hover); border-color: var(--btn-hover-border); }
 .btn:active { transform: scale(0.98); }
 .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-primary { background: var(--text); color: #ffffff; border-color: var(--text); font-size: 1.1rem; }
-.btn-primary:hover { background: #3a3a3a; }
+.btn-primary { background: var(--primary-bg); color: var(--primary-fg); border-color: var(--primary-bg); font-size: 1.1rem; }
+.btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
 .btn-next { font-size: 1.05rem; }
 .btn-small { min-height: 44px; padding: 0 var(--space-2); font-size: 0.95rem; }
 .btn-danger { color: var(--danger); }
@@ -152,7 +196,7 @@ h1 { font-size: 1.25rem; margin: 0; }
 .controls-secondary .btn + .btn, .controls-secondary .btn + .hint { margin-top: var(--space-1); }
 .timer-actions {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto 1fr auto;
   gap: var(--space-1);
   align-items: stretch;
 }
@@ -177,6 +221,10 @@ h1 { font-size: 1.25rem; margin: 0; }
   height: 24px;
   display: block;
 }
+.theme-icon-sun { display: none; }
+html[data-theme="dark"] .theme-icon-moon { display: none; }
+html[data-theme="dark"] .theme-icon-sun { display: block; }
+.chip { color: var(--text); }
 
 /* ---------- Settings page ---------- */
 .settings-panel {
@@ -217,7 +265,7 @@ input[type="number"], input[type="text"], select, textarea {
   padding: 0.45rem 0.6rem;
   border: 2px solid var(--border);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--input-bg);
   color: var(--text);
   width: 100%;
 }
@@ -232,7 +280,7 @@ input[type="range"] { width: 100%; min-height: 44px; }
 
 /* Speech customiser */
 .card {
-  background: #ffffff;
+  background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: var(--space-2);
@@ -248,7 +296,7 @@ input[type="range"] { width: 100%; min-height: 44px; }
 .token {
   display: inline-block;
   font-family: ui-monospace, Consolas, monospace;
-  background: #e4e2dc;
+  background: var(--token-bg);
   padding: 1px 6px;
   border-radius: 4px;
   font-size: 0.85rem;
@@ -323,6 +371,14 @@ input[type="range"] { width: 100%; min-height: 44px; }
     </div>
     <div class="controls-secondary">
       <div class="timer-actions">
+        <button type="button" class="btn btn-icon" id="themeBtn" aria-label="Switch to dark theme" title="Dark theme">
+          <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M12.1 3.05A9 9 0 1 0 21 14.2 7.2 7.2 0 0 1 12.1 3.05z"/>
+          </svg>
+          <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5a1 1 0 0 1 1 1v1.5a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1zm0 16.5a1 1 0 0 1 1 1V21a1 1 0 1 1-2 0v-1.5a1 1 0 0 1 1-1zM4.22 4.22a1 1 0 0 1 1.42 0L6.7 5.28A1 1 0 0 1 5.28 6.7L4.22 5.64a1 1 0 0 1 0-1.42zm13.08 13.08a1 1 0 0 1 1.42 0l1.06 1.06a1 1 0 0 1-1.42 1.42l-1.06-1.06a1 1 0 0 1 0-1.42zM3 12a1 1 0 0 1 1-1h1.5a1 1 0 1 1 0 2H4a1 1 0 0 1-1-1zm15.5 0a1 1 0 0 1 1-1H21a1 1 0 1 1 0 2h-1.5a1 1 0 0 1-1-1zM4.22 19.78a1 1 0 0 1 0-1.42L5.28 17.3A1 1 0 0 1 6.7 18.72l-1.06 1.06a1 1 0 0 1-1.42 0zm13.08-13.08a1 1 0 0 1 0-1.42L18.36 4.22a1 1 0 1 1 1.42 1.42L18.72 6.7a1 1 0 0 1-1.42 0z"/>
+          </svg>
+        </button>
         <button type="button" class="btn" id="resetBtn">Reset</button>
         <button type="button" class="btn btn-icon" id="settingsBtn" aria-label="Settings" title="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -462,6 +518,7 @@ input[type="range"] { width: 100%; min-height: 44px; }
 
 const STORAGE_KEY = 'intervalTimer.settings.v4';
 const STORAGE_KEY_V3 = 'intervalTimer.settings.v3';
+const THEME_KEY = 'intervalTimer.theme';
 const TICK_MS = 50;
 const MAX_SETS = 20;
 const MAX_CUES = 40;
@@ -2057,10 +2114,29 @@ function onSettingsInput(e) {
   if (t.id && t.id.indexOf('customValue_') === 0) { state.lastPhraseId = t.id; }
 }
 
+function currentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+}
+
+function applyTheme(theme) {
+  const next = theme === 'dark' ? 'dark' : 'light';
+  const dark = next === 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  $('themeBtn').setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+  $('themeBtn').setAttribute('title', dark ? 'Light theme' : 'Dark theme');
+  $('themeColorMeta').setAttribute('content', dark ? '#1c1c1a' : '#e9e8e4');
+  try { localStorage.setItem(THEME_KEY, next); } catch (err) { /* private mode */ }
+}
+
+function toggleTheme() {
+  applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+}
+
 $('startBtn').addEventListener('click', toggle);
 $('nextBtn').addEventListener('click', () => { skip(1); });
 $('prevBtn').addEventListener('click', () => { skip(-1); });
 $('resetBtn').addEventListener('click', reset);
+$('themeBtn').addEventListener('click', toggleTheme);
 $('settingsBtn').addEventListener('click', goSettings);
 $('settingsBackBtn').addEventListener('click', leaveSettings);
 $('settingsSaveBtn').addEventListener('click', commitSettings);
@@ -2165,6 +2241,7 @@ function setupPwaHints() {
   $('wakeHint').hidden = ('wakeLock' in navigator);
 }
 
+applyTheme(currentTheme());
 loadSettings();
 renderSetInputs();
 refreshSpeechUi();
