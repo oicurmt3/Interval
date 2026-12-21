@@ -35,6 +35,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -50,7 +51,15 @@ body {
   padding: var(--space-2);
 }
 
-h1 { font-size: 1.25rem; margin: 0 0 var(--space-2); }
+h1 { font-size: 1.25rem; margin: 0; }
+
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+.page-head h1 { flex: 1; }
 
 /* ---------- Stage (current phase) ---------- */
 .stage {
@@ -127,7 +136,7 @@ h1 { font-size: 1.25rem; margin: 0 0 var(--space-2); }
 }
 .btn:hover { background: #ffffff; border-color: #8f8d85; }
 .btn:active { transform: scale(0.98); }
-.btn:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
@@ -137,21 +146,29 @@ h1 { font-size: 1.25rem; margin: 0 0 var(--space-2); }
 .btn-next { font-size: 1.05rem; }
 .btn-small { min-height: 44px; padding: 0 var(--space-2); font-size: 0.95rem; }
 .btn-danger { color: var(--danger); }
+.btn-back { min-height: 44px; padding: 0 var(--space-2); }
 .controls-secondary { margin-top: var(--space-1); }
 .controls-secondary .btn { width: 100%; }
 .controls-secondary .btn + .btn, .controls-secondary .btn + .hint { margin-top: var(--space-1); }
+.timer-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-1);
+}
+@media (min-width: 420px) {
+  .timer-actions { grid-template-columns: 1fr 1fr; }
+}
 
-/* ---------- Settings ---------- */
-.settings {
-  margin-top: var(--space-2);
+/* ---------- Settings page ---------- */
+.settings-panel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-2);
 }
-.settings summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
-.settings fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.settings-panel fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .settings-group { border-top: 1px solid var(--border); padding: var(--space-2) 0; }
+.settings-group:first-child { border-top: 0; }
 .settings-group-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-1); margin-bottom: var(--space-1); }
 .settings-group h2, .settings-group h3 { font-size: 1rem; margin: 0 0 var(--space-1); }
 .settings-group-head h2 { margin: 0; }
@@ -160,34 +177,80 @@ h1 { font-size: 1.25rem; margin: 0 0 var(--space-2); }
 .field-row-2 { grid-template-columns: repeat(2, 1fr); }
 .field { display: flex; flex-direction: column; font-size: 0.9rem; gap: 4px; }
 .field-wide { grid-column: 1 / -1; }
-input[type="number"], input[type="text"], select {
+input[type="number"], input[type="text"], select, textarea {
   min-height: 44px;
   font: inherit;
-  padding: 0 0.6rem;
+  padding: 0.45rem 0.6rem;
   border: 2px solid var(--border);
   border-radius: 8px;
   background: #ffffff;
   color: var(--text);
   width: 100%;
 }
+textarea { min-height: 76px; resize: vertical; }
 input[type="range"] { width: 100%; min-height: 44px; }
 .check { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-size: 1rem; }
 .check input { width: 24px; height: 24px; flex-shrink: 0; }
 .hint { color: var(--muted); font-size: 0.85rem; margin: var(--space-1) 0 0; }
 .add-row { margin-top: var(--space-1); }
 .add-row .btn { width: 100%; }
+.range-val { font-weight: 600; }
 
-/* Speech settings */
-.speech-box { margin-top: var(--space-2); border-top: 1px solid var(--border); }
-.cue-row { border-bottom: 1px dashed var(--border); padding: var(--space-1) 0; }
-.cue-row .field { margin-top: 2px; }
-.vars code, .hint code {
+/* Speech customiser */
+.card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: var(--space-2);
+  margin-top: var(--space-1);
+}
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+}
+.token {
+  display: inline-block;
+  font-family: ui-monospace, Consolas, monospace;
   background: #e4e2dc;
-  padding: 1px 5px;
+  padding: 1px 6px;
   border-radius: 4px;
   font-size: 0.85rem;
 }
-.range-val { font-weight: 600; }
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--space-1);
+}
+.chip {
+  min-height: 44px;
+  padding: 0 0.7rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.preview {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1);
+  background: var(--surface);
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+.warn { color: var(--danger); font-size: 0.85rem; margin: var(--space-1) 0 0; }
+.card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+.var-example { color: var(--muted); font-size: 0.85rem; margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
@@ -196,86 +259,92 @@ input[type="range"] { width: 100%; min-height: 44px; }
 </head>
 <body>
 <main class="app">
-  <h1>Interval timer</h1>
-
-  <!-- Current phase display -->
-  <section class="stage stage-idle" id="stage" aria-label="Current phase">
-    <p class="set-label" id="setLabel">Press Start</p>
-    <p class="set-name" id="setName" hidden></p>
-    <h2 class="phase-label" id="phaseLabel" aria-live="polite">Ready</h2>
-    <p class="big-time" id="phaseTime" role="timer" aria-live="off">30</p>
-    <div class="bar" aria-hidden="true"><div class="bar-fill" id="phaseBar"></div></div>
-    <p class="next-up" id="nextUp">Next: Exercise 30s</p>
-  </section>
-
-  <!-- Overall progress -->
-  <section aria-label="Workout progress">
-    <div class="bar bar-overall" aria-hidden="true"><div class="bar-fill" id="totalBar"></div></div>
-    <div class="stats">
-      <p id="totalRemaining">Left: 30:30</p>
-      <p class="stat-muted" id="summary"></p>
+  <!-- Timer page -->
+  <div id="timerPage">
+    <div class="page-head">
+      <h1>Interval timer</h1>
     </div>
-  </section>
 
-  <!-- Main controls -->
-  <div class="controls">
-    <button type="button" class="btn" id="prevBtn" aria-label="Previous step" disabled>Back</button>
-    <button type="button" class="btn btn-primary" id="startBtn">Start</button>
-    <button type="button" class="btn btn-next" id="nextBtn" aria-label="Next step">Next</button>
+    <section class="stage stage-idle" id="stage" aria-label="Current phase">
+      <p class="set-label" id="setLabel">Press Start</p>
+      <p class="set-name" id="setName" hidden></p>
+      <h2 class="phase-label" id="phaseLabel" aria-live="polite">Ready</h2>
+      <p class="big-time" id="phaseTime" role="timer" aria-live="off">30</p>
+      <div class="bar" aria-hidden="true"><div class="bar-fill" id="phaseBar"></div></div>
+      <p class="next-up" id="nextUp">Next: Exercise 30s</p>
+    </section>
+
+    <section aria-label="Workout progress">
+      <div class="bar bar-overall" aria-hidden="true"><div class="bar-fill" id="totalBar"></div></div>
+      <div class="stats">
+        <p id="totalRemaining">Left: 30:30</p>
+        <p class="stat-muted" id="summary"></p>
+      </div>
+    </section>
+
+    <div class="controls">
+      <button type="button" class="btn" id="prevBtn" aria-label="Previous step" disabled>Back</button>
+      <button type="button" class="btn btn-primary" id="startBtn">Start</button>
+      <button type="button" class="btn btn-next" id="nextBtn" aria-label="Next step">Next</button>
+    </div>
+    <div class="controls-secondary">
+      <div class="timer-actions">
+        <button type="button" class="btn" id="resetBtn">Reset</button>
+        <button type="button" class="btn" id="settingsBtn">Settings</button>
+      </div>
+      <p class="hint" id="settingsLockHint" hidden>Settings lock while a workout is running. Press Reset to change them.</p>
+      <button type="button" class="btn" id="installBtn" hidden>Install app</button>
+      <p class="hint" id="installHint" hidden>To install on iPhone or iPad: tap Share, then Add to Home Screen.</p>
+    </div>
   </div>
-  <div class="controls-secondary">
-    <button type="button" class="btn" id="resetBtn">Reset</button>
-    <button type="button" class="btn" id="installBtn" hidden>Install app</button>
-    <p class="hint" id="installHint" hidden>To install on iPhone or iPad: tap Share, then Add to Home Screen.</p>
-  </div>
 
-  <!-- Settings -->
-  <details class="settings" id="settingsBox" open>
-    <summary>Settings</summary>
-    <fieldset id="settingsFields">
-      <legend class="hint">Settings lock while a workout is running. Press Reset to change them.</legend>
+  <!-- Settings page -->
+  <div id="settingsPage" hidden>
+    <div class="page-head">
+      <button type="button" class="btn btn-back" id="settingsBackBtn">Back</button>
+      <h1>Settings</h1>
+    </div>
 
-      <div class="settings-group">
-        <div class="settings-group-head"><h2>Get ready</h2></div>
-        <div class="field-row">
-          <label class="field" for="readyS">Seconds
-            <input type="number" id="readyS" inputmode="numeric" min="0" max="600">
-          </label>
-        </div>
-      </div>
-
-      <!-- Set groups are built by renderSetInputs() -->
-      <div id="setsContainer"></div>
-
-      <div class="add-row">
-        <button type="button" class="btn" id="addSetBtn">Add set</button>
-        <p class="hint">Each set repeats exercise then rest until its minutes are used up. A new set copies the last one's times.</p>
-      </div>
-
-      <div class="settings-group">
-        <div class="settings-group-head"><h2>Audio</h2></div>
-        <label class="check" for="optVoice"><input type="checkbox" id="optVoice"> Spoken cues</label>
-        <label class="check" for="optSound"><input type="checkbox" id="optSound"> Beep every second</label>
-        <label class="check" for="optSkipRest"><input type="checkbox" id="optSkipRest"> Skip the final rest</label>
-        <label class="check" for="optWake"><input type="checkbox" id="optWake"> Keep the screen on during a workout</label>
-        <p class="hint" id="wakeHint" hidden>This browser cannot keep the screen on. Turn off auto-lock in your device settings while you train.</p>
-        <div class="field-row field-row-1">
-          <label class="field" for="optVolume">Beep volume: <span class="range-val" id="optVolumeVal"></span>
-            <input type="range" id="optVolume" min="0.1" max="1" step="0.1">
-          </label>
-          <label class="field" for="optDuck">Beep level while spoken cues are on: <span class="range-val" id="optDuckVal"></span>
-            <input type="range" id="optDuck" min="0.1" max="1" step="0.1">
-          </label>
-        </div>
-        <p class="hint">The beep is one identical tick every second. It never changes rhythm or pitch.</p>
-      </div>
-
-      <!-- Speech customisation (built partly by renderSpeechInputs()) -->
-      <details class="speech-box" id="speechBox">
-        <summary>Speech</summary>
+    <div class="settings-panel">
+      <fieldset id="settingsFields">
+        <p class="hint">Changes save as you edit. Press Back to return to the timer.</p>
 
         <div class="settings-group">
-          <h3>Voice</h3>
+          <div class="settings-group-head"><h2>Get ready</h2></div>
+          <div class="field-row">
+            <label class="field" for="readyS">Seconds
+              <input type="number" id="readyS" inputmode="numeric" min="0" max="600">
+            </label>
+          </div>
+        </div>
+
+        <div id="setsContainer"></div>
+
+        <div class="add-row">
+          <button type="button" class="btn" id="addSetBtn">Add set</button>
+          <p class="hint">Each set can run for a number of minutes, a number of cycles, or until you tap Next. A new set copies the last one's times.</p>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-head"><h2>Audio</h2></div>
+          <label class="check" for="optVoice"><input type="checkbox" id="optVoice"> Spoken cues</label>
+          <label class="check" for="optSound"><input type="checkbox" id="optSound"> Beep every second</label>
+          <label class="check" for="optSkipRest"><input type="checkbox" id="optSkipRest"> Skip the final rest</label>
+          <label class="check" for="optWake"><input type="checkbox" id="optWake"> Keep the screen on during a workout</label>
+          <p class="hint" id="wakeHint" hidden>This browser cannot keep the screen on. Turn off auto-lock in your device settings while you train.</p>
+          <div class="field-row field-row-1">
+            <label class="field" for="optVolume">Beep volume: <span class="range-val" id="optVolumeVal"></span>
+              <input type="range" id="optVolume" min="0.1" max="1" step="0.1">
+            </label>
+            <label class="field" for="optDuck">Beep level while spoken cues are on: <span class="range-val" id="optDuckVal"></span>
+              <input type="range" id="optDuck" min="0.1" max="1" step="0.1">
+            </label>
+          </div>
+          <p class="hint">The beep is one identical tick every second. It never changes rhythm or pitch.</p>
+        </div>
+
+        <div class="settings-group">
+          <h2>Voice</h2>
           <div class="field-row field-row-2">
             <label class="field field-wide" for="voiceSelect">Voice
               <select id="voiceSelect"><option value="">Automatic (Australian English first)</option></select>
@@ -296,23 +365,9 @@ input[type="range"] { width: 100%; min-height: 44px; }
         </div>
 
         <div class="settings-group">
-          <h3>Timing</h3>
-          <div class="field-row">
-            <label class="field" for="warnSec">Warning at (s left)
-              <input type="number" id="warnSec" inputmode="numeric" min="1" max="120">
-            </label>
-            <label class="field" for="countdownSec">Countdown from (0 = off)
-              <input type="number" id="countdownSec" inputmode="numeric" min="0" max="30">
-            </label>
-            <label class="field" for="halfwayMin">Halfway only if step is at least (s)
-              <input type="number" id="halfwayMin" inputmode="numeric" min="2" max="600">
-            </label>
-          </div>
-          <p class="hint">These times control the spoken cues only. The beep ticks once every second regardless.</p>
-        </div>
-
-        <div class="settings-group">
-          <h3>Spoken names</h3>
+          <h2>Speech variables</h2>
+          <p class="hint">Insert a variable anywhere in a phrase by typing <span class="token">{name}</span> or tapping its chip. Custom values can use other variables too.</p>
+          <h3>Step names</h3>
           <div class="field-row">
             <label class="field" for="nameReady">Ready
               <input type="text" id="nameReady" maxlength="40" autocomplete="off">
@@ -324,33 +379,31 @@ input[type="range"] { width: 100%; min-height: 44px; }
               <input type="text" id="nameRest" maxlength="40" autocomplete="off">
             </label>
           </div>
-          <p class="hint">Used by <code>{phase}</code> and <code>{next}</code> in the phrases below.</p>
+          <p class="hint">Used by <span class="token">{phase}</span> and <span class="token">{next}</span>.</p>
+          <div id="builtinVarList"></div>
+          <h3>Custom variables</h3>
+          <div id="customVarList"></div>
+          <div class="add-row">
+            <button type="button" class="btn" id="addVarBtn">Add variable</button>
+            <p class="hint" id="varHint" hidden></p>
+          </div>
         </div>
 
         <div class="settings-group">
-          <h3>Phrases</h3>
-          <p class="hint vars">Variables you can use in any phrase:
-            <code>{set}</code> current set number,
-            <code>{sets}</code> total sets,
-            <code>{setName}</code> name of the current set (or "Set 1" etc. if left blank),
-            <code>{cycle}</code> current cycle in the set,
-            <code>{cycles}</code> cycles in the set,
-            <code>{phase}</code> name of this step,
-            <code>{duration}</code> length of this step in seconds,
-            <code>{next}</code> name of the next step,
-            <code>{nextDuration}</code> length of the next step in seconds,
-            <code>{seconds}</code> or <code>{n}</code> seconds left in this step,
-            <code>{timeLeft}</code> time left in the workout.
-            Untick a phrase to keep that moment silent. A blank phrase is also silent.</p>
+          <h2>Speech moments</h2>
+          <p class="hint">Each moment speaks when its When rule matches. Add a new moment for any extra place you want a phrase.</p>
           <div id="cueContainer"></div>
+          <div class="add-row">
+            <button type="button" class="btn" id="addCueBtn">Add speech moment</button>
+          </div>
         </div>
 
         <div class="add-row">
           <button type="button" class="btn" id="resetSpeechBtn">Reset speech to defaults</button>
         </div>
-      </details>
-    </fieldset>
-  </details>
+      </fieldset>
+    </div>
+  </div>
 </main>
 
 <script>
@@ -361,53 +414,79 @@ input[type="range"] { width: 100%; min-height: 44px; }
    - Sets are a list: each has a name, minutes, exercise seconds and rest seconds.
    - Beep: one identical short tick every second (never changes rhythm).
      Its level drops when spoken cues are on so speech stays clear.
-   - Speech: every phrase, the voice and the timing are editable.
+   - Speech: moments and variables are fully editable.
    ================================================================ */
 
-const STORAGE_KEY = 'intervalTimer.settings.v3';
-const TICK_MS = 50; /* polling interval; keeps the beep within about 50 ms of each second */
+const STORAGE_KEY = 'intervalTimer.settings.v4';
+const STORAGE_KEY_V3 = 'intervalTimer.settings.v3';
+const TICK_MS = 50;
 const MAX_SETS = 20;
+const MAX_CUES = 40;
+const MAX_CUSTOM_VARS = 40;
+const MAX_PHRASE = 280;
 const LABELS = { ready: 'Ready', exercise: 'Exercise', rest: 'Rest' };
+const TRIGGERS = ['phaseStart', 'secondsLeft', 'countdown', 'halfway', 'finish'];
+const PHASES = ['any', 'ready', 'exercise', 'rest'];
+const NEXTS = ['any', 'exercise', 'rest', 'finish'];
+const CYCLES = ['any', 'first', 'later'];
 
-/* Every spoken moment: [key, label shown in settings, default phrase] */
-const CUE_DEFS = [
-  ['readyStart', 'Start of Ready', 'Get ready'],
-  ['exerciseStartFirst', 'First exercise of each set', '{setName}. {phase}'],
-  ['exerciseStart', 'Every other exercise start', 'Exercise'],
-  ['restStart', 'Start of rest', 'Rest'],
-  ['halfway', 'Halfway through a step', 'Halfway'],
-  ['warnNextExercise', 'Warning before an exercise starts', '{seconds} seconds. {next} next'],
-  ['warnGeneric', 'Warning before a rest starts', '{seconds} seconds'],
-  ['warnFinish', 'Warning before the workout ends', '{seconds} seconds. Finish'],
-  ['countdown', 'Countdown, said every second', '{n}'],
-  ['finish', 'Workout complete', 'Workout complete. Well done']
+/* Built-in live variables computed by the timer */
+const BUILTIN_VARS = [
+  { key: 'set', label: 'Set number', example: '1' },
+  { key: 'sets', label: 'Total sets', example: '2' },
+  { key: 'setName', label: 'Set name', example: 'Squats' },
+  { key: 'cycle', label: 'Cycle in set', example: '1' },
+  { key: 'cycles', label: 'Cycles in set', example: '15' },
+  { key: 'phase', label: 'This step name', example: 'Exercise' },
+  { key: 'duration', label: 'This step length (s)', example: '30' },
+  { key: 'next', label: 'Next step name', example: 'Rest' },
+  { key: 'nextDuration', label: 'Next step length (s)', example: '30' },
+  { key: 'seconds', label: 'Seconds left', example: '10' },
+  { key: 'n', label: 'Seconds left (short)', example: '5' },
+  { key: 'timeLeft', label: 'Workout time left', example: '12 minutes' }
 ];
 
-/* Build the default speech settings from CUE_DEFS */
+/* Default speech moments, matching the original fixed cues */
+function defaultCues() {
+  return [
+    makeCue({ id: 'readyStart', builtin: true, label: 'Start of Ready', text: 'Get ready', trigger: 'phaseStart', phase: 'ready' }),
+    makeCue({ id: 'exerciseStartFirst', builtin: true, label: 'First exercise of each set', text: '{setName}. {phase}', trigger: 'phaseStart', phase: 'exercise', cycle: 'first' }),
+    makeCue({ id: 'exerciseStart', builtin: true, label: 'Every other exercise start', text: 'Exercise', trigger: 'phaseStart', phase: 'exercise', cycle: 'later' }),
+    makeCue({ id: 'restStart', builtin: true, label: 'Start of rest', text: 'Rest', trigger: 'phaseStart', phase: 'rest' }),
+    makeCue({ id: 'halfway', builtin: true, label: 'Halfway through a step', text: 'Halfway', trigger: 'halfway', minDuration: 12 }),
+    makeCue({ id: 'warnNextExercise', builtin: true, label: 'Warning before an exercise starts', text: '{seconds} seconds. {next} next', trigger: 'secondsLeft', seconds: 10, next: 'exercise' }),
+    makeCue({ id: 'warnGeneric', builtin: true, label: 'Warning before a rest starts', text: '{seconds} seconds', trigger: 'secondsLeft', seconds: 10, next: 'rest' }),
+    makeCue({ id: 'warnFinish', builtin: true, label: 'Warning before the workout ends', text: '{seconds} seconds. Finish', trigger: 'secondsLeft', seconds: 10, next: 'finish' }),
+    makeCue({ id: 'countdown', builtin: true, label: 'Countdown, said every second', text: '{n}', trigger: 'countdown', seconds: 5 }),
+    makeCue({ id: 'finish', builtin: true, label: 'Workout complete', text: 'Workout complete. Well done', trigger: 'finish' })
+  ];
+}
+
+function defaultBuiltins() {
+  const builtins = {};
+  BUILTIN_VARS.forEach((v) => { builtins[v.key] = { label: v.label, hidden: false }; });
+  return builtins;
+}
+
 function defaultSpeech() {
-  const cues = {};
-  CUE_DEFS.forEach((d) => { cues[d[0]] = { on: true, text: d[2] }; });
   return {
     voiceName: '',
     lang: '',
     rate: 1.05,
     pitch: 1,
     volume: 0.8,
-    warnSec: 10,
-    countdownSec: 5,
-    halfwayMin: 12,
     names: { ready: 'Ready', exercise: 'Exercise', rest: 'Rest' },
-    cues: cues
+    vars: { builtins: defaultBuiltins(), custom: [] },
+    cues: defaultCues()
   };
 }
 
-/* Default settings: Ready 30; Set 1 = 15 min 30/30; Set 2 = 15 min 30/60 */
 function defaultSettings() {
   return {
     readyS: 30,
     sets: [
-      { name: '', min: 15, ex: 30, rest: 30 },
-      { name: '', min: 15, ex: 30, rest: 60 }
+      { name: '', mode: 'minutes', min: 15, cycles: 10, ex: 30, rest: 30 },
+      { name: '', mode: 'minutes', min: 15, cycles: 10, ex: 30, rest: 60 }
     ],
     voice: true, sound: true, skipFinalRest: false, wake: true,
     volume: 0.8,
@@ -416,7 +495,6 @@ function defaultSettings() {
   };
 }
 
-/* Runtime state */
 const state = {
   settings: defaultSettings(),
   phases: [],
@@ -434,49 +512,136 @@ const state = {
   wakeLock: null,
   voices: [],
   activeBeeps: new Set(),
-  installEvent: null
+  installEvent: null,
+  lastPhraseId: null,
+  openSet: 0
 };
 
-/* Short DOM helper */
 const $ = (id) => document.getElementById(id);
 
-/* ---------------- Number helpers ---------------- */
-
-/* Clamp an integer to a range, falling back to a default */
 function clampInt(value, min, max, fallback) {
   const n = parseInt(value, 10);
   if (Number.isNaN(n)) { return fallback; }
   return Math.min(max, Math.max(min, n));
 }
 
-/* Clamp a decimal to a range, falling back to a default */
 function clampNum(value, min, max, fallback) {
   const n = parseFloat(value);
   if (Number.isNaN(n)) { return fallback; }
   return Math.min(max, Math.max(min, n));
 }
 
-/* ---------------- Settings: load, save, read ---------------- */
+function safeId(value, fallback) {
+  const id = String(value || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 40);
+  return id || fallback;
+}
 
-/* Check and clean one set object */
+function makeCue(partial) {
+  return Object.assign({
+    id: 'cue_' + Date.now(),
+    builtin: false,
+    on: true,
+    label: 'New speech moment',
+    text: '',
+    trigger: 'secondsLeft',
+    phase: 'any',
+    next: 'any',
+    cycle: 'any',
+    seconds: 10,
+    minDuration: 12
+  }, partial || {});
+}
+
 function cleanSet(s) {
+  const mode = (s && (s.mode === 'cycles' || s.mode === 'manual' || s.mode === 'minutes')) ? s.mode : 'minutes';
   return {
     name: (s && typeof s.name === 'string') ? s.name.slice(0, 40) : '',
+    mode: mode,
     min: clampInt(s && s.min, 1, 120, 15),
+    cycles: clampInt(s && s.cycles, 1, 99, 10),
     ex: clampInt(s && s.ex, 1, 600, 30),
     rest: clampInt(s && s.rest, 0, 600, 30)
   };
 }
 
-/* Merge saved speech settings into the defaults (type-checked field by field) */
-function mergeSpeech(target, sp) {
+function setCycleCount(cfg) {
+  if (cfg.mode === 'cycles') { return cfg.cycles; }
+  if (cfg.mode === 'manual') { return 1; }
+  return Math.max(1, Math.floor((cfg.min * 60) / (cfg.ex + cfg.rest)));
+}
+
+function cleanCue(c, fallback) {
+  const base = fallback || makeCue();
+  return {
+    id: safeId(c && c.id, base.id),
+    builtin: !!(c && c.builtin),
+    on: !(c && c.on === false),
+    label: (c && typeof c.label === 'string' ? c.label : base.label).slice(0, 60),
+    text: (c && typeof c.text === 'string' ? c.text : base.text).slice(0, MAX_PHRASE),
+    trigger: TRIGGERS.indexOf(c && c.trigger) >= 0 ? c.trigger : base.trigger,
+    phase: PHASES.indexOf(c && c.phase) >= 0 ? c.phase : 'any',
+    next: NEXTS.indexOf(c && c.next) >= 0 ? c.next : 'any',
+    cycle: CYCLES.indexOf(c && c.cycle) >= 0 ? c.cycle : 'any',
+    seconds: clampInt(c && c.seconds, 0, 120, base.seconds),
+    minDuration: clampInt(c && c.minDuration, 2, 600, base.minDuration)
+  };
+}
+
+function validVarKey(key) {
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(key) && key.length <= 32;
+}
+
+function builtinKeySet() {
+  const keys = {};
+  BUILTIN_VARS.forEach((v) => { keys[v.key] = true; });
+  return keys;
+}
+
+function cleanCustomVar(v) {
+  const key = (v && typeof v.key === 'string') ? v.key.trim() : '';
+  if (!validVarKey(key) || builtinKeySet()[key]) { return null; }
+  return {
+    key: key,
+    label: (v && typeof v.label === 'string' ? v.label : key).slice(0, 40),
+    value: (v && typeof v.value === 'string' ? v.value : '').slice(0, MAX_PHRASE)
+  };
+}
+
+/* Copy v3 speech (object cues + global timing) into the v4 moment list */
+function migrateSpeechV3(sp) {
+  const speech = defaultSpeech();
+  if (!sp || typeof sp !== 'object') { return speech; }
+  speech.rate = clampNum(sp.rate, 0.5, 2, speech.rate);
+  speech.pitch = clampNum(sp.pitch, 0, 2, speech.pitch);
+  speech.volume = clampNum(sp.volume, 0.1, 1, speech.volume);
+  if (typeof sp.voiceName === 'string') { speech.voiceName = sp.voiceName.slice(0, 200); }
+  if (typeof sp.lang === 'string') { speech.lang = sp.lang.slice(0, 20); }
+  if (sp.names && typeof sp.names === 'object') {
+    ['ready', 'exercise', 'rest'].forEach((k) => {
+      if (typeof sp.names[k] === 'string') { speech.names[k] = sp.names[k].slice(0, 40); }
+    });
+  }
+  const warnSec = clampInt(sp.warnSec, 1, 120, 10);
+  const countdownSec = clampInt(sp.countdownSec, 0, 30, 5);
+  const halfwayMin = clampInt(sp.halfwayMin, 2, 600, 12);
+  speech.cues.forEach((cue) => {
+    if (cue.trigger === 'secondsLeft') { cue.seconds = warnSec; }
+    if (cue.trigger === 'countdown') { cue.seconds = countdownSec; cue.on = countdownSec > 0 && cue.on; }
+    if (cue.trigger === 'halfway') { cue.minDuration = halfwayMin; }
+    if (sp.cues && sp.cues[cue.id] && typeof sp.cues[cue.id] === 'object') {
+      const old = sp.cues[cue.id];
+      if (typeof old.on === 'boolean') { cue.on = old.on; }
+      if (typeof old.text === 'string') { cue.text = old.text.slice(0, MAX_PHRASE); }
+    }
+  });
+  return speech;
+}
+
+function mergeSpeechV4(target, sp) {
   if (!sp || typeof sp !== 'object') { return; }
   target.rate = clampNum(sp.rate, 0.5, 2, target.rate);
   target.pitch = clampNum(sp.pitch, 0, 2, target.pitch);
   target.volume = clampNum(sp.volume, 0.1, 1, target.volume);
-  target.warnSec = clampInt(sp.warnSec, 1, 120, target.warnSec);
-  target.countdownSec = clampInt(sp.countdownSec, 0, 30, target.countdownSec);
-  target.halfwayMin = clampInt(sp.halfwayMin, 2, 600, target.halfwayMin);
   if (typeof sp.voiceName === 'string') { target.voiceName = sp.voiceName.slice(0, 200); }
   if (typeof sp.lang === 'string') { target.lang = sp.lang.slice(0, 20); }
   if (sp.names && typeof sp.names === 'object') {
@@ -484,38 +649,74 @@ function mergeSpeech(target, sp) {
       if (typeof sp.names[k] === 'string') { target.names[k] = sp.names[k].slice(0, 40); }
     });
   }
-  if (sp.cues && typeof sp.cues === 'object') {
-    CUE_DEFS.forEach((d) => {
-      const c = sp.cues[d[0]];
-      if (c && typeof c.on === 'boolean' && typeof c.text === 'string') {
-        target.cues[d[0]] = { on: c.on, text: c.text.slice(0, 200) };
-      }
+  if (sp.vars && typeof sp.vars === 'object') {
+    if (sp.vars.builtins && typeof sp.vars.builtins === 'object') {
+      BUILTIN_VARS.forEach((v) => {
+        const b = sp.vars.builtins[v.key];
+        if (b && typeof b === 'object') {
+          if (typeof b.label === 'string' && b.label.trim()) { target.vars.builtins[v.key].label = b.label.slice(0, 40); }
+          if (typeof b.hidden === 'boolean') { target.vars.builtins[v.key].hidden = b.hidden; }
+        }
+      });
+    }
+    if (Array.isArray(sp.vars.custom)) {
+      const seen = {};
+      target.vars.custom = [];
+      sp.vars.custom.slice(0, MAX_CUSTOM_VARS).forEach((item) => {
+        const cleaned = cleanCustomVar(item);
+        if (cleaned && !seen[cleaned.key]) {
+          seen[cleaned.key] = true;
+          target.vars.custom.push(cleaned);
+        }
+      });
+    }
+  }
+  if (Array.isArray(sp.cues) && sp.cues.length > 0) {
+    const seen = {};
+    target.cues = [];
+    sp.cues.slice(0, MAX_CUES).forEach((c, i) => {
+      const cleaned = cleanCue(c, makeCue({ id: 'cue_' + i }));
+      if (seen[cleaned.id]) { cleaned.id = cleaned.id + '_' + i; }
+      seen[cleaned.id] = true;
+      target.cues.push(cleaned);
     });
   }
 }
 
-/* Load saved settings from localStorage (safe against bad JSON) */
+function applySavedCore(saved) {
+  const s = state.settings;
+  s.readyS = clampInt(saved.readyS, 0, 600, s.readyS);
+  s.volume = clampNum(saved.volume, 0.1, 1, s.volume);
+  s.duck = clampNum(saved.duck, 0.1, 1, s.duck);
+  ['voice', 'sound', 'skipFinalRest', 'wake'].forEach((k) => { if (typeof saved[k] === 'boolean') { s[k] = saved[k]; } });
+  if (Array.isArray(saved.sets) && saved.sets.length > 0) {
+    s.sets = saved.sets.slice(0, MAX_SETS).map(cleanSet);
+  }
+}
+
 function loadSettings() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    let raw = localStorage.getItem(STORAGE_KEY);
+    let fromV3 = false;
+    if (!raw) {
+      raw = localStorage.getItem(STORAGE_KEY_V3);
+      fromV3 = !!raw;
+    }
     if (!raw) { return; }
     const saved = JSON.parse(raw);
     if (!saved || typeof saved !== 'object') { return; }
-    const s = state.settings;
-    s.readyS = clampInt(saved.readyS, 0, 600, s.readyS);
-    s.volume = clampNum(saved.volume, 0.1, 1, s.volume);
-    s.duck = clampNum(saved.duck, 0.1, 1, s.duck);
-    ['voice', 'sound', 'skipFinalRest', 'wake'].forEach((k) => { if (typeof saved[k] === 'boolean') { s[k] = saved[k]; } });
-    if (Array.isArray(saved.sets) && saved.sets.length > 0) {
-      s.sets = saved.sets.slice(0, MAX_SETS).map(cleanSet);
+    applySavedCore(saved);
+    if (fromV3) {
+      state.settings.speech = migrateSpeechV3(saved.speech);
+    } else {
+      mergeSpeechV4(state.settings.speech, saved.speech);
     }
-    mergeSpeech(s.speech, saved.speech);
+    saveSettings();
   } catch (err) {
     console.warn('Could not load settings', err);
   }
 }
 
-/* Save settings to localStorage */
 function saveSettings() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.settings));
@@ -524,40 +725,36 @@ function saveSettings() {
   }
 }
 
-/* Build the input groups for every set (called when sets are added or removed) */
+/* ---------------- Settings page rendering ---------------- */
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) { node.className = className; }
+  if (text) { node.textContent = text; }
+  return node;
+}
+
 function renderSetInputs() {
   const box = $('setsContainer');
   box.textContent = '';
   const count = state.settings.sets.length;
 
   state.settings.sets.forEach((set, i) => {
-    const group = document.createElement('div');
-    group.className = 'settings-group';
-
-    /* Heading row with remove button (hidden when only one set remains) */
-    const head = document.createElement('div');
-    head.className = 'settings-group-head';
-    const h = document.createElement('h2');
-    h.textContent = 'Set ' + (i + 1);
-    head.appendChild(h);
+    const group = el('div', 'settings-group');
+    const head = el('div', 'settings-group-head');
+    head.appendChild(el('h2', '', 'Set ' + (i + 1)));
     if (count > 1) {
-      const rm = document.createElement('button');
+      const rm = el('button', 'btn btn-small btn-danger', 'Remove');
       rm.type = 'button';
-      rm.className = 'btn btn-small btn-danger';
-      rm.textContent = 'Remove';
       rm.setAttribute('aria-label', 'Remove set ' + (i + 1));
       rm.dataset.remove = String(i);
       head.appendChild(rm);
     }
     group.appendChild(head);
 
-    /* Name field (shown on screen and available to speech as {setName}) */
-    const nameRow = document.createElement('div');
-    nameRow.className = 'field-row field-row-1';
-    const nameLabel = document.createElement('label');
-    nameLabel.className = 'field';
+    const nameRow = el('div', 'field-row field-row-1');
+    const nameLabel = el('label', 'field', 'Name (optional, for example Squats)');
     nameLabel.setAttribute('for', 'set' + i + 'Name');
-    nameLabel.appendChild(document.createTextNode('Name (optional, for example Squats)'));
     const nameInput = document.createElement('input');
     nameInput.type = 'text';
     nameInput.id = 'set' + i + 'Name';
@@ -567,14 +764,26 @@ function renderSetInputs() {
     nameRow.appendChild(nameLabel);
     group.appendChild(nameRow);
 
-    /* Three number fields: minutes, exercise, rest */
-    const row = document.createElement('div');
-    row.className = 'field-row';
-    [['Min', 'Minutes', 1, 120], ['Ex', 'Exercise (s)', 1, 600], ['Rest', 'Rest (s)', 0, 600]].forEach((f) => {
-      const label = document.createElement('label');
-      label.className = 'field';
+    const modeRow = el('div', 'field-row field-row-1');
+    const modeLabel = el('label', 'field', 'Set length');
+    modeLabel.setAttribute('for', 'set' + i + 'Mode');
+    const modeSelect = document.createElement('select');
+    modeSelect.id = 'set' + i + 'Mode';
+    [['minutes', 'For X minutes'], ['cycles', 'Number of cycles'], ['manual', 'Until I tap Next']].forEach((opt) => {
+      const o = document.createElement('option');
+      o.value = opt[0];
+      o.textContent = opt[1];
+      modeSelect.appendChild(o);
+    });
+    modeLabel.appendChild(modeSelect);
+    modeRow.appendChild(modeLabel);
+    group.appendChild(modeRow);
+
+    const row = el('div', 'field-row');
+    [['Min', 'Minutes', 1, 120], ['Cycles', 'Cycles', 1, 99], ['Ex', 'Exercise (s)', 1, 600], ['Rest', 'Rest (s)', 0, 600]].forEach((f) => {
+      const label = el('label', 'field', f[1]);
       label.setAttribute('for', 'set' + i + f[0]);
-      label.appendChild(document.createTextNode(f[1]));
+      label.dataset.setField = f[0];
       const input = document.createElement('input');
       input.type = 'number';
       input.id = 'set' + i + f[0];
@@ -592,51 +801,278 @@ function renderSetInputs() {
   writeSetValues();
 }
 
-/* Build one row per spoken phrase: an on/off tick and a text box */
-function renderSpeechInputs() {
-  const box = $('cueContainer');
+function renderBuiltinVars() {
+  const box = $('builtinVarList');
   box.textContent = '';
-  CUE_DEFS.forEach((d) => {
-    const row = document.createElement('div');
-    row.className = 'cue-row';
-
-    const tickLabel = document.createElement('label');
-    tickLabel.className = 'check';
-    tickLabel.setAttribute('for', 'cueOn_' + d[0]);
-    const tick = document.createElement('input');
-    tick.type = 'checkbox';
-    tick.id = 'cueOn_' + d[0];
-    tickLabel.appendChild(tick);
-    tickLabel.appendChild(document.createTextNode(' ' + d[1]));
-    row.appendChild(tickLabel);
-
-    const textLabel = document.createElement('label');
-    textLabel.className = 'field';
-    textLabel.setAttribute('for', 'cueText_' + d[0]);
-    textLabel.appendChild(document.createTextNode('Phrase'));
-    const text = document.createElement('input');
-    text.type = 'text';
-    text.id = 'cueText_' + d[0];
-    text.maxLength = 200;
-    text.autocomplete = 'off';
-    textLabel.appendChild(text);
-    row.appendChild(textLabel);
-
-    box.appendChild(row);
+  const builtins = state.settings.speech.vars.builtins;
+  BUILTIN_VARS.forEach((v) => {
+    const card = el('div', 'card');
+    const head = el('div', 'card-head');
+    const token = el('span', 'token', '{' + v.key + '}');
+    head.appendChild(token);
+    card.appendChild(head);
+    const labelField = el('label', 'field', 'Label');
+    labelField.setAttribute('for', 'varLabel_' + v.key);
+    const labelInput = document.createElement('input');
+    labelInput.type = 'text';
+    labelInput.id = 'varLabel_' + v.key;
+    labelInput.maxLength = 40;
+    labelInput.autocomplete = 'off';
+    labelField.appendChild(labelInput);
+    card.appendChild(labelField);
+    card.appendChild(el('p', 'var-example', 'Example: ' + v.example));
+    const hide = el('label', 'check');
+    hide.setAttribute('for', 'varHide_' + v.key);
+    const hideInput = document.createElement('input');
+    hideInput.type = 'checkbox';
+    hideInput.id = 'varHide_' + v.key;
+    hide.appendChild(hideInput);
+    hide.appendChild(document.createTextNode(' Hide from phrase chips'));
+    card.appendChild(hide);
+    box.appendChild(card);
+    labelInput.value = builtins[v.key].label;
+    hideInput.checked = builtins[v.key].hidden;
   });
 }
 
-/* Put the stored set values into the existing set inputs */
+function renderCustomVars() {
+  const box = $('customVarList');
+  box.textContent = '';
+  const list = state.settings.speech.vars.custom;
+  if (list.length === 0) {
+    box.appendChild(el('p', 'hint', 'No custom variables yet. Add one, then insert it into any phrase.'));
+  }
+  list.forEach((item, i) => {
+    const card = el('div', 'card');
+    const head = el('div', 'card-head');
+    head.appendChild(el('strong', '', 'Custom variable'));
+    const rm = el('button', 'btn btn-small btn-danger', 'Delete');
+    rm.type = 'button';
+    rm.dataset.delVar = String(i);
+    rm.setAttribute('aria-label', 'Delete variable ' + item.key);
+    head.appendChild(rm);
+    card.appendChild(head);
+
+    const keyField = el('label', 'field', 'Name');
+    keyField.setAttribute('for', 'customKey_' + i);
+    const keyInput = document.createElement('input');
+    keyInput.type = 'text';
+    keyInput.id = 'customKey_' + i;
+    keyInput.maxLength = 32;
+    keyInput.autocomplete = 'off';
+    keyInput.spellcheck = false;
+    keyField.appendChild(keyInput);
+    card.appendChild(keyField);
+
+    const labelField = el('label', 'field', 'Label');
+    labelField.setAttribute('for', 'customLabel_' + i);
+    const labelInput = document.createElement('input');
+    labelInput.type = 'text';
+    labelInput.id = 'customLabel_' + i;
+    labelInput.maxLength = 40;
+    labelInput.autocomplete = 'off';
+    labelField.appendChild(labelInput);
+    card.appendChild(labelField);
+
+    const valueField = el('label', 'field', 'Spoken value');
+    valueField.setAttribute('for', 'customValue_' + i);
+    const valueInput = document.createElement('textarea');
+    valueInput.id = 'customValue_' + i;
+    valueInput.maxLength = MAX_PHRASE;
+    valueField.appendChild(valueInput);
+    card.appendChild(valueField);
+    card.appendChild(el('p', 'hint', 'Insert chips into this value too. Example token: {' + item.key + '}'));
+    const chips = el('div', 'chip-row');
+    chips.dataset.chipTarget = 'customValue_' + i;
+    fillChipRow(chips);
+    card.appendChild(chips);
+    box.appendChild(card);
+
+    keyInput.value = item.key;
+    labelInput.value = item.label;
+    valueInput.value = item.value;
+  });
+  $('addVarBtn').disabled = list.length >= MAX_CUSTOM_VARS;
+}
+
+function visibleVarKeys() {
+  const keys = [];
+  const builtins = state.settings.speech.vars.builtins;
+  BUILTIN_VARS.forEach((v) => {
+    if (!builtins[v.key].hidden) { keys.push(v.key); }
+  });
+  state.settings.speech.vars.custom.forEach((v) => { keys.push(v.key); });
+  return keys;
+}
+
+function fillChipRow(row) {
+  row.textContent = '';
+  visibleVarKeys().forEach((key) => {
+    const btn = el('button', 'chip', '{' + key + '}');
+    btn.type = 'button';
+    btn.dataset.insert = key;
+    row.appendChild(btn);
+  });
+}
+
+function optionList(select, pairs, current) {
+  select.textContent = '';
+  pairs.forEach((p) => {
+    const opt = document.createElement('option');
+    opt.value = p[0];
+    opt.textContent = p[1];
+    select.appendChild(opt);
+  });
+  select.value = current;
+}
+
+function renderSpeechMoments() {
+  const box = $('cueContainer');
+  box.textContent = '';
+  state.settings.speech.cues.forEach((cue) => {
+    const id = cue.id;
+    const card = el('div', 'card');
+    card.dataset.cueId = id;
+
+    const head = el('div', 'card-head');
+    const onLabel = el('label', 'check');
+    onLabel.setAttribute('for', 'cueOn_' + id);
+    const onInput = document.createElement('input');
+    onInput.type = 'checkbox';
+    onInput.id = 'cueOn_' + id;
+    onLabel.appendChild(onInput);
+    onLabel.appendChild(document.createTextNode(' On'));
+    head.appendChild(onLabel);
+    const rm = el('button', 'btn btn-small btn-danger', 'Delete');
+    rm.type = 'button';
+    rm.dataset.delCue = id;
+    head.appendChild(rm);
+    card.appendChild(head);
+
+    const nameField = el('label', 'field', 'Name');
+    nameField.setAttribute('for', 'cueLabel_' + id);
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.id = 'cueLabel_' + id;
+    nameInput.maxLength = 60;
+    nameInput.autocomplete = 'off';
+    nameField.appendChild(nameInput);
+    card.appendChild(nameField);
+
+    const whenField = el('label', 'field', 'When');
+    whenField.setAttribute('for', 'cueTrigger_' + id);
+    const whenSelect = document.createElement('select');
+    whenSelect.id = 'cueTrigger_' + id;
+    optionList(whenSelect, [
+      ['phaseStart', 'At the start of a step'],
+      ['secondsLeft', 'When N seconds are left'],
+      ['countdown', 'Every second from N down to 1'],
+      ['halfway', 'At halfway'],
+      ['finish', 'When the workout finishes']
+    ], cue.trigger);
+    whenField.appendChild(whenSelect);
+    card.appendChild(whenField);
+
+    if (cue.trigger !== 'finish') {
+      const filters = el('div', 'field-row');
+      const phaseField = el('label', 'field', 'Step');
+      phaseField.setAttribute('for', 'cuePhase_' + id);
+      const phaseSelect = document.createElement('select');
+      phaseSelect.id = 'cuePhase_' + id;
+      optionList(phaseSelect, [['any', 'Any'], ['ready', 'Ready'], ['exercise', 'Exercise'], ['rest', 'Rest']], cue.phase);
+      phaseField.appendChild(phaseSelect);
+      filters.appendChild(phaseField);
+
+      const nextField = el('label', 'field', 'Next step');
+      nextField.setAttribute('for', 'cueNext_' + id);
+      const nextSelect = document.createElement('select');
+      nextSelect.id = 'cueNext_' + id;
+      optionList(nextSelect, [['any', 'Any'], ['exercise', 'Exercise'], ['rest', 'Rest'], ['finish', 'Finish']], cue.next);
+      nextField.appendChild(nextSelect);
+      filters.appendChild(nextField);
+
+      const cycleField = el('label', 'field', 'Cycle');
+      cycleField.setAttribute('for', 'cueCycle_' + id);
+      const cycleSelect = document.createElement('select');
+      cycleSelect.id = 'cueCycle_' + id;
+      optionList(cycleSelect, [['any', 'Any'], ['first', 'First of set'], ['later', 'Later cycles']], cue.cycle);
+      cycleField.appendChild(cycleSelect);
+      filters.appendChild(cycleField);
+      card.appendChild(filters);
+    }
+
+    if (cue.trigger === 'secondsLeft' || cue.trigger === 'countdown') {
+      const numField = el('label', 'field', cue.trigger === 'countdown' ? 'Countdown from (0 = off)' : 'Seconds left');
+      numField.setAttribute('for', 'cueSeconds_' + id);
+      const numInput = document.createElement('input');
+      numInput.type = 'number';
+      numInput.id = 'cueSeconds_' + id;
+      numInput.inputMode = 'numeric';
+      numInput.min = cue.trigger === 'countdown' ? '0' : '1';
+      numInput.max = cue.trigger === 'countdown' ? '30' : '120';
+      numField.appendChild(numInput);
+      card.appendChild(numField);
+    }
+    if (cue.trigger === 'halfway') {
+      const minField = el('label', 'field', 'Only if step is at least (s)');
+      minField.setAttribute('for', 'cueMinDur_' + id);
+      const minInput = document.createElement('input');
+      minInput.type = 'number';
+      minInput.id = 'cueMinDur_' + id;
+      minInput.inputMode = 'numeric';
+      minInput.min = '2';
+      minInput.max = '600';
+      minField.appendChild(minInput);
+      card.appendChild(minField);
+    }
+
+    const phraseField = el('label', 'field', 'Phrase');
+    phraseField.setAttribute('for', 'cueText_' + id);
+    const phrase = document.createElement('textarea');
+    phrase.id = 'cueText_' + id;
+    phrase.maxLength = MAX_PHRASE;
+    phraseField.appendChild(phrase);
+    card.appendChild(phraseField);
+
+    const chips = el('div', 'chip-row');
+    chips.dataset.chipTarget = 'cueText_' + id;
+    fillChipRow(chips);
+    card.appendChild(chips);
+
+    const preview = el('p', 'preview');
+    preview.id = 'cuePreview_' + id;
+    card.appendChild(preview);
+    const warn = el('p', 'warn');
+    warn.id = 'cueWarn_' + id;
+    warn.hidden = true;
+    card.appendChild(warn);
+
+    const actions = el('div', 'card-actions');
+    const hear = el('button', 'btn btn-small', 'Hear');
+    hear.type = 'button';
+    hear.dataset.hearCue = id;
+    actions.appendChild(hear);
+    card.appendChild(actions);
+    box.appendChild(card);
+  });
+  $('addCueBtn').disabled = state.settings.speech.cues.length >= MAX_CUES;
+}
+
 function writeSetValues() {
   state.settings.sets.forEach((set, i) => {
     $('set' + i + 'Name').value = set.name;
+    $('set' + i + 'Mode').value = set.mode;
     $('set' + i + 'Min').value = set.min;
+    $('set' + i + 'Cycles').value = set.cycles;
     $('set' + i + 'Ex').value = set.ex;
     $('set' + i + 'Rest').value = set.rest;
+    const minLabel = $('set' + i + 'Min').closest('label');
+    const cycLabel = $('set' + i + 'Cycles').closest('label');
+    minLabel.hidden = set.mode !== 'minutes';
+    cycLabel.hidden = set.mode !== 'cycles';
   });
 }
 
-/* Show the current value next to each slider */
 function updateRangeLabels() {
   $('optVolumeVal').textContent = Math.round(parseFloat($('optVolume').value) * 100) + '%';
   $('optDuckVal').textContent = Math.round(parseFloat($('optDuck').value) * 100) + '%';
@@ -645,7 +1081,23 @@ function updateRangeLabels() {
   $('speechVolumeVal').textContent = Math.round(parseFloat($('speechVolume').value) * 100) + '%';
 }
 
-/* Push stored settings into the form inputs */
+function writeCueValues() {
+  state.settings.speech.cues.forEach((cue) => {
+    const id = cue.id;
+    if (!$('cueOn_' + id)) { return; }
+    $('cueOn_' + id).checked = cue.on;
+    $('cueLabel_' + id).value = cue.label;
+    $('cueTrigger_' + id).value = cue.trigger;
+    if ($('cuePhase_' + id)) { $('cuePhase_' + id).value = cue.phase; }
+    if ($('cueNext_' + id)) { $('cueNext_' + id).value = cue.next; }
+    if ($('cueCycle_' + id)) { $('cueCycle_' + id).value = cue.cycle; }
+    if ($('cueSeconds_' + id)) { $('cueSeconds_' + id).value = cue.seconds; }
+    if ($('cueMinDur_' + id)) { $('cueMinDur_' + id).value = cue.minDuration; }
+    $('cueText_' + id).value = cue.text;
+    updateCuePreview(id);
+  });
+}
+
 function writeInputs() {
   const s = state.settings;
   const sp = s.speech;
@@ -662,32 +1114,84 @@ function writeInputs() {
   $('speechRate').value = sp.rate;
   $('speechPitch').value = sp.pitch;
   $('speechVolume').value = sp.volume;
-  $('warnSec').value = sp.warnSec;
-  $('countdownSec').value = sp.countdownSec;
-  $('halfwayMin').value = sp.halfwayMin;
   $('nameReady').value = sp.names.ready;
   $('nameExercise').value = sp.names.exercise;
   $('nameRest').value = sp.names.rest;
-  CUE_DEFS.forEach((d) => {
-    $('cueOn_' + d[0]).checked = sp.cues[d[0]].on;
-    $('cueText_' + d[0]).value = sp.cues[d[0]].text;
+  BUILTIN_VARS.forEach((v) => {
+    if ($('varLabel_' + v.key)) {
+      $('varLabel_' + v.key).value = sp.vars.builtins[v.key].label;
+      $('varHide_' + v.key).checked = sp.vars.builtins[v.key].hidden;
+    }
   });
+  sp.vars.custom.forEach((item, i) => {
+    if ($('customKey_' + i)) {
+      $('customKey_' + i).value = item.key;
+      $('customLabel_' + i).value = item.label;
+      $('customValue_' + i).value = item.value;
+    }
+  });
+  writeCueValues();
   if (Array.prototype.some.call($('voiceSelect').options, (o) => o.value === sp.voiceName)) {
     $('voiceSelect').value = sp.voiceName;
   }
   updateRangeLabels();
 }
 
-/* Read and validate the form inputs into state.settings */
+function knownVarKeys() {
+  const keys = builtinKeySet();
+  state.settings.speech.vars.custom.forEach((v) => { keys[v.key] = true; });
+  return keys;
+}
+
+function unknownTokens(text) {
+  const known = knownVarKeys();
+  const found = [];
+  String(text || '').replace(/\{(\w+)\}/g, (m, key) => {
+    if (!known[key] && found.indexOf(key) < 0) { found.push(key); }
+    return m;
+  });
+  return found;
+}
+
+function sampleVars() {
+  const names = state.settings.speech.names;
+  return cueVars(
+    { type: 'exercise', dur: 30, set: 1, cycle: 1, cycles: 15, setName: 'Squats' },
+    { type: 'rest', dur: 30 },
+    10,
+    true
+  );
+}
+
+function updateCuePreview(id) {
+  const field = $('cueText_' + id);
+  const preview = $('cuePreview_' + id);
+  const warn = $('cueWarn_' + id);
+  if (!field || !preview || !warn) { return; }
+  const filled = fillTemplate(field.value, sampleVars()).replace(/\s+/g, ' ').trim();
+  preview.textContent = 'Preview: ' + (filled || '(silent)');
+  const unknown = unknownTokens(field.value);
+  warn.hidden = unknown.length === 0;
+  warn.textContent = unknown.length ? 'Unknown variable: ' + unknown.map((k) => '{' + k + '}').join(', ') : '';
+}
+
+function showVarHint(text) {
+  const hint = $('varHint');
+  hint.hidden = !text;
+  hint.textContent = text || '';
+}
+
 function readInputs() {
   const s = state.settings;
   const sp = s.speech;
   s.readyS = clampInt($('readyS').value, 0, 600, 30);
   s.sets = s.sets.map((old, i) => ({
-    name: $('set' + i + 'Name').value.slice(0, 40),
-    min: clampInt($('set' + i + 'Min').value, 1, 120, old.min),
-    ex: clampInt($('set' + i + 'Ex').value, 1, 600, old.ex),
-    rest: clampInt($('set' + i + 'Rest').value, 0, 600, old.rest)
+    name: $('set' + i + 'Name') ? $('set' + i + 'Name').value.slice(0, 40) : old.name,
+    mode: ($('set' + i + 'Mode') && ['minutes', 'cycles', 'manual'].indexOf($('set' + i + 'Mode').value) >= 0) ? $('set' + i + 'Mode').value : old.mode,
+    min: $('set' + i + 'Min') ? clampInt($('set' + i + 'Min').value, 1, 120, old.min) : old.min,
+    cycles: $('set' + i + 'Cycles') ? clampInt($('set' + i + 'Cycles').value, 1, 99, old.cycles) : old.cycles,
+    ex: $('set' + i + 'Ex') ? clampInt($('set' + i + 'Ex').value, 1, 600, old.ex) : old.ex,
+    rest: $('set' + i + 'Rest') ? clampInt($('set' + i + 'Rest').value, 0, 600, old.rest) : old.rest
   }));
   s.voice = $('optVoice').checked;
   s.sound = $('optSound').checked;
@@ -701,28 +1205,84 @@ function readInputs() {
   sp.rate = clampNum($('speechRate').value, 0.5, 2, 1.05);
   sp.pitch = clampNum($('speechPitch').value, 0, 2, 1);
   sp.volume = clampNum($('speechVolume').value, 0.1, 1, 0.8);
-  sp.warnSec = clampInt($('warnSec').value, 1, 120, 10);
-  sp.countdownSec = clampInt($('countdownSec').value, 0, 30, 5);
-  sp.halfwayMin = clampInt($('halfwayMin').value, 2, 600, 12);
   sp.names.ready = $('nameReady').value.slice(0, 40);
   sp.names.exercise = $('nameExercise').value.slice(0, 40);
   sp.names.rest = $('nameRest').value.slice(0, 40);
-  CUE_DEFS.forEach((d) => {
-    sp.cues[d[0]] = { on: $('cueOn_' + d[0]).checked, text: $('cueText_' + d[0]).value.slice(0, 200) };
+
+  BUILTIN_VARS.forEach((v) => {
+    if (!$('varLabel_' + v.key)) { return; }
+    const label = $('varLabel_' + v.key).value.trim().slice(0, 40);
+    sp.vars.builtins[v.key].label = label || v.label;
+    sp.vars.builtins[v.key].hidden = $('varHide_' + v.key).checked;
   });
 
-  writeInputs();
+  const nextCustom = [];
+  const seen = {};
+  sp.vars.custom.forEach((old, i) => {
+    if (!$('customKey_' + i)) { nextCustom.push(old); return; }
+    const key = $('customKey_' + i).value.trim();
+    const cleaned = cleanCustomVar({
+      key: key,
+      label: $('customLabel_' + i).value,
+      value: $('customValue_' + i).value
+    });
+    if (!cleaned) {
+      showVarHint('Variable names must start with a letter and use only letters, numbers or _. Built-in names are reserved.');
+      nextCustom.push(old);
+      return;
+    }
+    if (seen[cleaned.key]) {
+      showVarHint('Each custom variable needs a unique name.');
+      nextCustom.push(old);
+      return;
+    }
+    seen[cleaned.key] = true;
+    if (old.key !== cleaned.key) { renameToken(old.key, cleaned.key); }
+    nextCustom.push(cleaned);
+  });
+  sp.vars.custom = nextCustom;
+
+  sp.cues = sp.cues.map((cue) => {
+    const id = cue.id;
+    if (!$('cueText_' + id)) { return cue; }
+    return cleanCue({
+      id: cue.id,
+      builtin: cue.builtin,
+      on: $('cueOn_' + id).checked,
+      label: $('cueLabel_' + id).value,
+      text: $('cueText_' + id).value,
+      trigger: $('cueTrigger_' + id).value,
+      phase: $('cuePhase_' + id) ? $('cuePhase_' + id).value : cue.phase,
+      next: $('cueNext_' + id) ? $('cueNext_' + id).value : cue.next,
+      cycle: $('cueCycle_' + id) ? $('cueCycle_' + id).value : cue.cycle,
+      seconds: $('cueSeconds_' + id) ? $('cueSeconds_' + id).value : cue.seconds,
+      minDuration: $('cueMinDur_' + id) ? $('cueMinDur_' + id).value : cue.minDuration
+    }, cue);
+  });
+
   saveSettings();
 }
 
-/* Put all speech settings back to their defaults */
+function renameToken(oldKey, newKey) {
+  const re = new RegExp('\\{' + oldKey + '\\}', 'g');
+  state.settings.speech.cues.forEach((cue) => { cue.text = cue.text.replace(re, '{' + newKey + '}'); });
+  state.settings.speech.vars.custom.forEach((v) => { v.value = v.value.replace(re, '{' + newKey + '}'); });
+}
+
+function refreshSpeechUi() {
+  renderBuiltinVars();
+  renderCustomVars();
+  renderSpeechMoments();
+  writeInputs();
+}
+
 function resetSpeech() {
   state.settings.speech = defaultSpeech();
   saveSettings();
-  writeInputs();
+  populateVoices();
+  refreshSpeechUi();
 }
 
-/* Add a set that copies the last one's times (name starts blank) */
 function addSet() {
   readInputs();
   const sets = state.settings.sets;
@@ -733,7 +1293,6 @@ function addSet() {
   if (!state.started) { buildPhases(); render(); }
 }
 
-/* Remove a set by index (always keeps at least one) */
 function removeSet(index) {
   readInputs();
   const sets = state.settings.sets;
@@ -744,45 +1303,154 @@ function removeSet(index) {
   if (!state.started) { buildPhases(); render(); }
 }
 
-/* ---------------- Phase list ---------------- */
-
-/* Build the ordered list of phases from the settings */
-function buildPhases() {
-  const s = state.settings;
-  const phases = [];
-  let t = 0;
-
-  /* Append one phase (skipped when its duration is 0) */
-  const add = (type, dur, set, cycle, cycles, setName) => {
-    if (dur <= 0) { return; }
-    phases.push({ type: type, dur: dur, startSec: t, set: set, cycle: cycle, cycles: cycles, setName: setName });
-    t += dur;
-  };
-
-  add('ready', s.readyS, 0, 0, 0, '');
-
-  /* Each set repeats exercise + rest for as many whole cycles as fit in its minutes */
-  s.sets.forEach((cfg, i) => {
-    const cycles = Math.max(1, Math.floor((cfg.min * 60) / (cfg.ex + cfg.rest)));
-    const name = (cfg.name || '').trim();
-    for (let c = 1; c <= cycles; c += 1) {
-      add('exercise', cfg.ex, i + 1, c, cycles, name);
-      add('rest', cfg.rest, i + 1, c, cycles, name);
-    }
-  });
-
-  /* Optionally drop the very last rest */
-  if (s.skipFinalRest && phases.length && phases[phases.length - 1].type === 'rest') {
-    phases.pop();
-    t = phases.length ? phases[phases.length - 1].startSec + phases[phases.length - 1].dur : 0;
-  }
-
-  state.phases = phases;
-  state.totalSec = t;
-  state.setCount = s.sets.length;
+function addCustomVar() {
+  readInputs();
+  const list = state.settings.speech.vars.custom;
+  if (list.length >= MAX_CUSTOM_VARS) { return; }
+  let n = list.length + 1;
+  let key = 'custom' + n;
+  const used = knownVarKeys();
+  while (used[key]) { n += 1; key = 'custom' + n; }
+  list.push({ key: key, label: 'Custom ' + n, value: '' });
+  saveSettings();
+  showVarHint('');
+  refreshSpeechUi();
+  const field = $('customValue_' + (list.length - 1));
+  if (field) { field.focus(); }
 }
 
-/* Find which phase a given elapsed time falls in (phases.length means finished) */
+function deleteCustomVar(index) {
+  readInputs();
+  const list = state.settings.speech.vars.custom;
+  if (index < 0 || index >= list.length) { return; }
+  list.splice(index, 1);
+  saveSettings();
+  refreshSpeechUi();
+}
+
+function addCue() {
+  readInputs();
+  const cues = state.settings.speech.cues;
+  if (cues.length >= MAX_CUES) { return; }
+  cues.push(makeCue({
+    id: 'cue_' + Date.now(),
+    label: 'New speech moment',
+    text: '{seconds} seconds',
+    trigger: 'secondsLeft',
+    phase: 'exercise',
+    seconds: 20
+  }));
+  saveSettings();
+  renderSpeechMoments();
+  writeCueValues();
+  const last = cues[cues.length - 1];
+  const field = $('cueText_' + last.id);
+  if (field) { field.focus(); }
+}
+
+function deleteCue(id) {
+  readInputs();
+  state.settings.speech.cues = state.settings.speech.cues.filter((c) => c.id !== id);
+  saveSettings();
+  renderSpeechMoments();
+  writeCueValues();
+}
+
+function insertToken(targetId, key) {
+  const input = $(targetId);
+  if (!input) { return; }
+  const start = (typeof input.selectionStart === 'number') ? input.selectionStart : input.value.length;
+  const end = (typeof input.selectionEnd === 'number') ? input.selectionEnd : start;
+  const ins = '{' + key + '}';
+  const next = (input.value.slice(0, start) + ins + input.value.slice(end)).slice(0, MAX_PHRASE);
+  input.value = next;
+  const pos = Math.min(start + ins.length, next.length);
+  input.focus();
+  try { input.setSelectionRange(pos, pos); } catch (err) { /* some inputs */ }
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/* ---------------- Phase list ---------------- */
+
+function phaseClock() {
+  let t = 0;
+  state.phases.forEach((p) => {
+    p.startSec = t;
+    t += p.dur;
+  });
+  state.totalSec = t;
+}
+
+function appendPhase(type, dur, set, cycle, cycles, setName) {
+  if (dur <= 0) { return; }
+  state.phases.push({ type: type, dur: dur, startSec: 0, set: set, cycle: cycle, cycles: cycles, setName: setName });
+}
+
+function appendSetCycles(setIndex, fromCycle, count) {
+  const cfg = state.settings.sets[setIndex];
+  const name = (cfg.name || '').trim();
+  const cycleTotal = cfg.mode === 'manual' ? 0 : setCycleCount(cfg);
+  for (let c = fromCycle; c < fromCycle + count; c += 1) {
+    appendPhase('exercise', cfg.ex, setIndex + 1, c, cycleTotal, name);
+    appendPhase('rest', cfg.rest, setIndex + 1, c, cycleTotal, name);
+  }
+}
+
+function appendSetsFrom(startIndex) {
+  const s = state.settings;
+  state.openSet = 0;
+  for (let i = startIndex; i < s.sets.length; i += 1) {
+    const cfg = s.sets[i];
+    if (cfg.mode === 'manual') {
+      appendSetCycles(i, 1, 1);
+      state.openSet = i + 1;
+      break;
+    }
+    appendSetCycles(i, 1, setCycleCount(cfg));
+  }
+  if (!state.openSet && s.skipFinalRest && state.phases.length && state.phases[state.phases.length - 1].type === 'rest') {
+    state.phases.pop();
+  }
+  phaseClock();
+}
+
+function buildPhases() {
+  state.phases = [];
+  state.openSet = 0;
+  appendPhase('ready', state.settings.readyS, 0, 0, 0, '');
+  appendSetsFrom(0);
+  state.setCount = state.settings.sets.length;
+}
+
+function extendOpenSet() {
+  if (!state.openSet) { return false; }
+  const last = state.phases[state.phases.length - 1];
+  if (!last || last.set !== state.openSet) { return false; }
+  appendSetCycles(state.openSet - 1, last.cycle + 1, 1);
+  phaseClock();
+  return true;
+}
+
+function endOpenSet() {
+  if (!state.started || state.finished || !state.openSet) { return false; }
+  const sec = getElapsedSec();
+  const cur = Math.min(findPhaseIndex(sec), state.phases.length - 1);
+  const p = state.phases[cur];
+  if (!p || p.set !== state.openSet) { return false; }
+
+  state.phases = state.phases.slice(0, cur + 1);
+  phaseClock();
+  const ended = state.openSet;
+  appendSetsFrom(ended);
+  state.accumulatedMs = state.phases[cur].startSec * 1000 + state.phases[cur].dur * 1000;
+  state.startedAt = performance.now();
+  state.idx = -1;
+  state.lastWhole = null;
+  if (state.accumulatedMs / 1000 >= state.totalSec) { finish(); return true; }
+  if (state.running) { tick(); } else { render(); }
+  return true;
+}
+
 function findPhaseIndex(sec) {
   for (let i = 0; i < state.phases.length; i += 1) {
     const p = state.phases[i];
@@ -791,13 +1459,11 @@ function findPhaseIndex(sec) {
   return state.phases.length;
 }
 
-/* Format seconds as m:ss */
 function fmt(totalSec) {
   const s = Math.max(0, Math.ceil(totalSec));
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 }
 
-/* Format seconds as words for speech, e.g. "2 minutes 5 seconds" */
 function spokenTime(totalSec) {
   const s = Math.max(0, Math.ceil(totalSec));
   const m = Math.floor(s / 60);
@@ -810,7 +1476,6 @@ function spokenTime(totalSec) {
 
 /* ---------------- Audio: beep and speech ---------------- */
 
-/* Create or resume the audio context (must run from a user gesture) */
 function ensureAudio() {
   try {
     if (!state.audioCtx) {
@@ -823,8 +1488,6 @@ function ensureAudio() {
   }
 }
 
-/* The one and only beep: same pitch and length every second.
-   Quieter when spoken cues are on, so speech stays clear. */
 function beepTick() {
   const ctx = state.audioCtx;
   const s = state.settings;
@@ -851,7 +1514,6 @@ function beepTick() {
   }
 }
 
-/* Stop every beep that is sounding or scheduled, right now */
 function stopAllBeeps() {
   state.activeBeeps.forEach((b) => {
     b.osc.onended = null;
@@ -862,7 +1524,6 @@ function stopAllBeeps() {
   state.activeBeeps.clear();
 }
 
-/* Silence everything: beeps, speech and the audio engine itself */
 function haltAudio() {
   stopAllBeeps();
   try {
@@ -873,7 +1534,6 @@ function haltAudio() {
   } catch (err) { /* ignore */ }
 }
 
-/* Pick the chosen voice, else one matching the language override, else Australian English, else any English */
 function pickVoice() {
   const list = state.voices;
   const sp = state.settings.speech;
@@ -889,9 +1549,8 @@ function pickVoice() {
   return list.find((v) => v.lang === 'en-AU') || list.find((v) => /^en/i.test(v.lang)) || null;
 }
 
-/* Speak text, cutting off anything still being spoken so cues stay on time */
-function speak(text) {
-  if (!state.settings.voice || !('speechSynthesis' in window)) { return; }
+function speak(text, force) {
+  if ((!force && !state.settings.voice) || !('speechSynthesis' in window)) { return; }
   try {
     const sp = state.settings.speech;
     window.speechSynthesis.cancel();
@@ -908,20 +1567,19 @@ function speak(text) {
   }
 }
 
-/* Replace {variables} in a phrase; unknown names become empty */
 function fillTemplate(text, vars) {
-  return text.replace(/\{(\w+)\}/g, (m, key) => (Object.prototype.hasOwnProperty.call(vars, key) ? String(vars[key]) : ''));
+  return String(text || '').replace(/\{(\w+)\}/g, (m, key) => (Object.prototype.hasOwnProperty.call(vars, key) ? String(vars[key]) : ''));
 }
 
-/* Build the variable values available to phrases */
-function cueVars(p, next, whole) {
+function cueVars(p, next, whole, preview) {
   const names = state.settings.speech.names;
-  const left = Math.max(0, state.totalSec - getElapsedSec());
+  const left = preview ? 12 * 60 : Math.max(0, state.totalSec - getElapsedSec());
+  const openLeft = !preview && state.openSet > 0;
   let setName = '';
   if (p && p.set > 0) { setName = p.setName || ('Set ' + p.set); }
-  return {
+  const vars = {
     set: p ? p.set : state.setCount,
-    sets: state.setCount,
+    sets: preview ? 2 : state.setCount,
     setName: setName,
     cycle: p ? p.cycle : '',
     cycles: p ? p.cycles : '',
@@ -931,19 +1589,54 @@ function cueVars(p, next, whole) {
     nextDuration: next ? next.dur : '',
     seconds: whole === undefined ? '' : whole,
     n: whole === undefined ? '' : whole,
-    timeLeft: spokenTime(left)
+    timeLeft: openLeft ? 'open' : spokenTime(left)
   };
+  const custom = state.settings.speech.vars.custom;
+  for (let pass = 0; pass < 2; pass += 1) {
+    custom.forEach((item) => {
+      vars[item.key] = fillTemplate(item.value, vars).replace(/\s+/g, ' ').trim();
+    });
+  }
+  return vars;
 }
 
-/* Speak one named cue if it is switched on and not blank */
-function speakCue(key, vars) {
-  const cue = state.settings.speech.cues[key];
-  if (!cue || !cue.on) { return; }
-  const text = fillTemplate(cue.text, vars).replace(/\s+/g, ' ').trim();
-  if (text) { speak(text); }
+function nextKind(next) {
+  return next ? next.type : 'finish';
 }
 
-/* Fill the voice drop-down with every installed voice (English first) */
+function cueMatches(cue, ctx) {
+  if (!cue.on) { return false; }
+  if (cue.trigger !== ctx.trigger) { return false; }
+  if (cue.trigger === 'finish') { return true; }
+  if (cue.phase !== 'any' && cue.phase !== ctx.phase) { return false; }
+  if (cue.next !== 'any' && cue.next !== nextKind(ctx.next)) { return false; }
+  if (cue.cycle === 'first' && ctx.cycle !== 1) { return false; }
+  if (cue.cycle === 'later' && !(ctx.cycle > 1)) { return false; }
+  if (cue.trigger === 'secondsLeft') {
+    if (ctx.dur <= cue.seconds) { return false; }
+    return ctx.whole === cue.seconds;
+  }
+  if (cue.trigger === 'countdown') {
+    if (cue.seconds <= 0) { return false; }
+    return ctx.whole >= 1 && ctx.whole <= cue.seconds;
+  }
+  if (cue.trigger === 'halfway') {
+    if (ctx.dur < cue.minDuration) { return false; }
+    return ctx.whole === Math.round(ctx.dur / 2);
+  }
+  return cue.trigger === 'phaseStart';
+}
+
+function speakMatching(ctx, vars) {
+  const parts = [];
+  state.settings.speech.cues.forEach((cue) => {
+    if (!cueMatches(cue, ctx)) { return; }
+    const text = fillTemplate(cue.text, vars).replace(/\s+/g, ' ').trim();
+    if (text) { parts.push(text); }
+  });
+  if (parts.length) { speak(parts.join('. ')); }
+}
+
 function populateVoices() {
   if (!('speechSynthesis' in window)) { return; }
   state.voices = window.speechSynthesis.getVoices().slice();
@@ -963,7 +1656,6 @@ function populateVoices() {
 
 /* ---------------- Screen wake lock ---------------- */
 
-/* Ask the browser to keep the screen on while running */
 async function requestWakeLock() {
   try {
     if (state.settings.wake && 'wakeLock' in navigator && !state.wakeLock) {
@@ -975,7 +1667,6 @@ async function requestWakeLock() {
   }
 }
 
-/* Release the wake lock */
 function releaseWakeLock() {
   try {
     if (state.wakeLock) { state.wakeLock.release(); state.wakeLock = null; }
@@ -986,52 +1677,39 @@ function releaseWakeLock() {
 
 /* ---------------- Timing and cues ---------------- */
 
-/* Elapsed workout time in seconds, excluding paused time */
 function getElapsedSec() {
   const live = state.running ? performance.now() - state.startedAt : 0;
   return (state.accumulatedMs + live) / 1000;
 }
 
-/* Fired once when a new phase begins: spoken cue (the beep is handled in tick) */
+function phaseCtx(trigger, p, next, whole) {
+  return {
+    trigger: trigger,
+    phase: p ? p.type : '',
+    next: next,
+    cycle: p ? p.cycle : 0,
+    dur: p ? p.dur : 0,
+    whole: whole
+  };
+}
+
 function onPhaseStart(p, next) {
-  const vars = cueVars(p, next, p.dur);
-  if (p.type === 'ready') {
-    speakCue('readyStart', vars);
-  } else if (p.type === 'exercise') {
-    speakCue(p.cycle === 1 ? 'exerciseStartFirst' : 'exerciseStart', vars);
-  } else {
-    speakCue('restStart', vars);
-  }
+  speakMatching(phaseCtx('phaseStart', p, next, p.dur), cueVars(p, next, p.dur));
 }
 
-/* Fired when the whole-seconds-remaining value changes inside a phase (speech only) */
 function onSecondChange(p, whole, next) {
-  const sp = state.settings.speech;
   const vars = cueVars(p, next, whole);
-
-  /* Countdown, every second down to 1 */
-  if (sp.countdownSec > 0 && whole >= 1 && whole <= sp.countdownSec) {
-    speakCue('countdown', vars);
-    return;
-  }
-  /* Warning (also "before exercise starts" when the next step is exercise) */
-  if (whole === sp.warnSec && p.dur > sp.warnSec) {
-    if (!next) { speakCue('warnFinish', vars); }
-    else if (next.type === 'exercise') { speakCue('warnNextExercise', vars); }
-    else { speakCue('warnGeneric', vars); }
-    return;
-  }
-  /* Halfway */
-  if (p.dur >= sp.halfwayMin && whole === Math.round(p.dur / 2)) {
-    speakCue('halfway', vars);
-  }
+  speakMatching(phaseCtx('countdown', p, next, whole), vars);
+  speakMatching(phaseCtx('secondsLeft', p, next, whole), vars);
+  speakMatching(phaseCtx('halfway', p, next, whole), vars);
 }
 
-/* Main loop: work out the phase, beep once per second, fire cues, redraw */
 function tick() {
   if (!state.running) { return; }
   const sec = getElapsedSec();
-  if (sec >= state.totalSec) { finish(); return; }
+  while (sec >= state.totalSec) {
+    if (!extendOpenSet()) { finish(); return; }
+  }
 
   const i = findPhaseIndex(sec);
   const p = state.phases[i];
@@ -1039,7 +1717,7 @@ function tick() {
   if (i !== state.idx) {
     state.idx = i;
     state.lastWhole = null;
-    beepTick(); /* the new phase starts on a second boundary */
+    beepTick();
     onPhaseStart(p, next);
   }
 
@@ -1054,21 +1732,19 @@ function tick() {
   render();
 }
 
-/* End of workout */
 function finish() {
   state.running = false;
   state.finished = true;
   clearInterval(state.timerId);
   releaseWakeLock();
-  beepTick(); /* final tick on the last second boundary */
-  speakCue('finish', cueVars(null, null, undefined));
+  beepTick();
+  speakMatching({ trigger: 'finish', phase: '', next: null, cycle: 0, dur: 0, whole: 0 }, cueVars(null, null, undefined));
   setSettingsLocked(false);
   render();
 }
 
 /* ---------------- Controls ---------------- */
 
-/* Start a fresh workout or resume a paused one */
 function start() {
   ensureAudio();
   if (!state.started || state.finished) {
@@ -1085,24 +1761,25 @@ function start() {
   state.timerId = setInterval(tick, TICK_MS);
   requestWakeLock();
   setSettingsLocked(true);
-  tick(); /* run inside the click so speech is allowed on phones */
+  tick();
 }
 
-/* Pause the workout */
 function pause() {
   state.accumulatedMs = getElapsedSec() * 1000;
   state.running = false;
   clearInterval(state.timerId);
-  haltAudio(); /* beeps and speech stop at once; the screen stays on while paused */
+  haltAudio();
   render();
 }
 
-/* Jump to the next (dir = 1) or previous (dir = -1) step */
 function skip(dir) {
-  /* From idle, Next starts the workout, then moves on from the first step */
   if (!state.started || state.finished) {
     if (dir < 0) { return; }
     start();
+  }
+  if (dir > 0 && state.openSet) {
+    const curPhase = state.phases[Math.min(findPhaseIndex(getElapsedSec()), state.phases.length - 1)];
+    if (curPhase && curPhase.set === state.openSet) { endOpenSet(); return; }
   }
   const sec = getElapsedSec();
   const cur = Math.min(findPhaseIndex(sec), state.phases.length - 1);
@@ -1110,7 +1787,6 @@ function skip(dir) {
   if (dir > 0) {
     target = cur + 1;
   } else {
-    /* Back restarts the current step if it is well underway, else goes to the previous one */
     target = (sec - state.phases[cur].startSec > 2) ? cur : Math.max(0, cur - 1);
   }
   if (target >= state.phases.length) { finish(); return; }
@@ -1121,7 +1797,6 @@ function skip(dir) {
   if (state.running) { tick(); } else { render(); }
 }
 
-/* Stop everything and return to the idle screen */
 function reset() {
   state.running = false;
   state.started = false;
@@ -1129,6 +1804,7 @@ function reset() {
   state.accumulatedMs = 0;
   state.idx = -1;
   state.lastWhole = null;
+  state.openSet = 0;
   clearInterval(state.timerId);
   haltAudio();
   releaseWakeLock();
@@ -1137,14 +1813,48 @@ function reset() {
   render();
 }
 
-/* Lock or unlock the settings form */
+function settingsLocked() {
+  return state.started && !state.finished;
+}
+
 function setSettingsLocked(locked) {
   $('settingsFields').disabled = locked;
+  $('settingsBtn').disabled = locked;
+  $('settingsLockHint').hidden = !locked;
+  if (locked && location.hash === '#settings') { goTimer(true); }
+}
+
+function showPage(name) {
+  const settings = name === 'settings';
+  $('timerPage').hidden = settings;
+  $('settingsPage').hidden = !settings;
+  document.title = settings ? 'Settings' : 'Interval timer';
+}
+
+function goSettings() {
+  if (settingsLocked()) { return; }
+  if (location.hash !== '#settings') { location.hash = 'settings'; }
+  else { showPage('settings'); }
+}
+
+function goTimer(replace) {
+  if (location.hash === '#settings') {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  showPage('timer');
+}
+
+function syncPageFromHash() {
+  if (location.hash === '#settings') {
+    if (settingsLocked()) { goTimer(true); return; }
+    showPage('settings');
+  } else {
+    showPage('timer');
+  }
 }
 
 /* ---------------- Rendering ---------------- */
 
-/* Update the whole screen from the current state */
 function render() {
   const sec = getElapsedSec();
   const stage = $('stage');
@@ -1174,10 +1884,12 @@ function render() {
     nameTxt = state.started ? p.setName : '';
     if (!state.started) { setTxt = 'Press Start'; }
     else if (p.type === 'ready') { setTxt = 'Get ready'; }
-    else { setTxt = 'Set ' + p.set + ' of ' + state.setCount + ' - cycle ' + p.cycle + ' of ' + p.cycles; }
+    else if (p.cycles > 0) { setTxt = 'Set ' + p.set + ' of ' + state.setCount + ' - cycle ' + p.cycle + ' of ' + p.cycles; }
+    else { setTxt = 'Set ' + p.set + ' of ' + state.setCount + ' - cycle ' + p.cycle + ' - tap Next to end set'; }
     if (state.started && !state.running) { setTxt += ' (paused)'; }
     const n = state.phases[i + 1];
-    nextTxt = n ? 'Next: ' + LABELS[n.type] + ' ' + n.dur + 's' : 'Next: Finish';
+    if (state.openSet && p.set === state.openSet && !n) { nextTxt = 'Next: continues until you tap Next'; }
+    else { nextTxt = n ? 'Next: ' + LABELS[n.type] + ' ' + n.dur + 's' : 'Next: Finish'; }
   }
 
   stage.className = 'stage ' + cls;
@@ -1190,61 +1902,118 @@ function render() {
   $('phaseBar').style.setProperty('--p', phasePct.toFixed(1));
 
   const totalLeft = Math.max(0, state.totalSec - sec);
-  $('totalRemaining').textContent = 'Left: ' + fmt(totalLeft);
-  $('totalBar').style.setProperty('--p', (state.totalSec ? (sec / state.totalSec) * 100 : 0).toFixed(1));
+  $('totalRemaining').textContent = state.openSet ? 'Left: open' : ('Left: ' + fmt(totalLeft));
+  $('totalBar').style.setProperty('--p', (state.openSet || !state.totalSec ? 0 : (sec / state.totalSec) * 100).toFixed(1));
   $('summary').textContent = summaryText();
 
-  /* Buttons */
   let startLabel = 'Start';
   if (state.running) { startLabel = 'Pause'; }
   else if (state.finished) { startLabel = 'Start again'; }
   else if (state.started) { startLabel = 'Resume'; }
   $('startBtn').textContent = startLabel;
   $('prevBtn').disabled = !state.started || state.finished;
+  const live = state.started && !state.finished ? state.phases[Math.min(findPhaseIndex(sec), state.phases.length - 1)] : null;
+  $('nextBtn').textContent = (live && live.set === state.openSet) ? 'End set' : 'Next';
 }
 
-/* One-line summary: cycles in each set and total length */
 function summaryText() {
   const counts = [];
-  for (let n = 1; n <= state.setCount; n += 1) {
-    counts.push(state.phases.filter((p) => p.set === n && p.type === 'exercise').length);
-  }
-  return state.setCount + (state.setCount === 1 ? ' set' : ' sets') + ' (' + counts.join(' + ') + ' cycles), ' + fmt(state.totalSec);
+  let open = false;
+  state.settings.sets.forEach((cfg, i) => {
+    if (cfg.mode === 'manual') {
+      counts.push('open');
+      open = true;
+    } else if (cfg.mode === 'cycles') {
+      counts.push(String(cfg.cycles));
+    } else {
+      counts.push(String(state.phases.filter((p) => p.set === i + 1 && p.type === 'exercise').length || setCycleCount(cfg)));
+    }
+  });
+  const timeTxt = open ? 'open' : fmt(state.totalSec);
+  return state.setCount + (state.setCount === 1 ? ' set' : ' sets') + ' (' + counts.join(' + ') + ' cycles), ' + timeTxt;
 }
 
-/* ---------------- Wire up ---------------- */
-
-/* Start/pause toggle */
 function toggle() {
   if (state.running) { pause(); } else { start(); }
+}
+
+function onSettingsChange(e) {
+  const id = e.target && e.target.id;
+  const triggerChanged = id && id.indexOf('cueTrigger_') === 0;
+  const hideChanged = id && id.indexOf('varHide_') === 0;
+  const keyChanged = id && id.indexOf('customKey_') === 0;
+  const modeChanged = id && /^set\d+Mode$/.test(id);
+  readInputs();
+  if (triggerChanged || hideChanged || keyChanged) {
+    refreshSpeechUi();
+  } else if (modeChanged) {
+    renderSetInputs();
+    writeInputs();
+  } else {
+    writeInputs();
+  }
+  if (!state.started) { buildPhases(); render(); }
+}
+
+function onSettingsInput(e) {
+  const t = e.target;
+  if (!t) { return; }
+  if (t.type === 'range') { updateRangeLabels(); }
+  if (t.id && t.id.indexOf('cueText_') === 0) {
+    state.lastPhraseId = t.id;
+    updateCuePreview(t.id.slice(8));
+  }
+  if (t.id && t.id.indexOf('customValue_') === 0) { state.lastPhraseId = t.id; }
 }
 
 $('startBtn').addEventListener('click', toggle);
 $('nextBtn').addEventListener('click', () => { skip(1); });
 $('prevBtn').addEventListener('click', () => { skip(-1); });
 $('resetBtn').addEventListener('click', reset);
+$('settingsBtn').addEventListener('click', goSettings);
+$('settingsBackBtn').addEventListener('click', () => { goTimer(false); });
 $('addSetBtn').addEventListener('click', addSet);
+$('addVarBtn').addEventListener('click', addCustomVar);
+$('addCueBtn').addEventListener('click', addCue);
 $('resetSpeechBtn').addEventListener('click', resetSpeech);
 
-/* Remove buttons are created dynamically, so listen on the container */
 $('setsContainer').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-remove]');
   if (btn) { removeSet(parseInt(btn.dataset.remove, 10)); }
 });
 
-/* Keep slider read-outs live while dragging */
-$('settingsFields').addEventListener('input', (e) => {
-  if (e.target && e.target.type === 'range') { updateRangeLabels(); }
+$('settingsFields').addEventListener('click', (e) => {
+  const delVar = e.target.closest('button[data-del-var]');
+  if (delVar) { deleteCustomVar(parseInt(delVar.dataset.delVar, 10)); return; }
+  const delCue = e.target.closest('button[data-del-cue]');
+  if (delCue) { deleteCue(delCue.dataset.delCue); return; }
+  const chip = e.target.closest('button[data-insert]');
+  if (chip) {
+    const row = chip.closest('[data-chip-target]');
+    if (row) { insertToken(row.dataset.chipTarget, chip.dataset.insert); }
+    return;
+  }
+  const hear = e.target.closest('button[data-hear-cue]');
+  if (hear) {
+    readInputs();
+    const field = $('cueText_' + hear.dataset.hearCue);
+    const filled = fillTemplate(field ? field.value : '', sampleVars()).replace(/\s+/g, ' ').trim();
+    if (filled) { speak(filled, true); }
+  }
 });
 
-/* Re-read settings on any change while idle (covers dynamic inputs too) */
-$('settingsFields').addEventListener('change', () => {
-  readInputs();
-  if (!state.started) { buildPhases(); render(); }
+$('settingsFields').addEventListener('input', onSettingsInput);
+$('settingsFields').addEventListener('change', onSettingsChange);
+$('settingsFields').addEventListener('focusin', (e) => {
+  if (e.target && (e.target.tagName === 'TEXTAREA' || (e.target.id && e.target.id.indexOf('cueText_') === 0))) {
+    state.lastPhraseId = e.target.id;
+  }
 });
 
-/* Keyboard: space = start/pause, right arrow = next, left arrow = back */
+window.addEventListener('hashchange', syncPageFromHash);
+
 document.addEventListener('keydown', (e) => {
+  if (!$('settingsPage').hidden) { return; }
   const tag = e.target && e.target.tagName;
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'TEXTAREA' || tag === 'SUMMARY') { return; }
   if (e.code === 'Space') { e.preventDefault(); toggle(); }
@@ -1252,7 +2021,6 @@ document.addEventListener('keydown', (e) => {
   else if (e.code === 'ArrowLeft') { skip(-1); }
 });
 
-/* Re-acquire the wake lock and catch up when the tab returns to the foreground */
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && state.started && !state.finished) {
     requestWakeLock();
@@ -1260,13 +2028,9 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-/* Refresh, close or navigate away: silence beeps and speech immediately */
 window.addEventListener('pagehide', haltAudio);
 window.addEventListener('beforeunload', haltAudio);
 
-/* ---------------- PWA: install and offline ---------------- */
-
-/* Register the service worker (needs https or localhost) */
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) { return; }
   const host = location.hostname;
@@ -1276,14 +2040,12 @@ function registerServiceWorker() {
   });
 }
 
-/* Chrome and Edge: offer the install button when the browser says the app is installable */
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   state.installEvent = e;
   $('installBtn').hidden = false;
 });
 
-/* Run the install prompt when the button is pressed */
 $('installBtn').addEventListener('click', async () => {
   const ev = state.installEvent;
   if (!ev) { return; }
@@ -1297,14 +2059,12 @@ $('installBtn').addEventListener('click', async () => {
   $('installBtn').hidden = true;
 });
 
-/* Hide the install button once installed */
 window.addEventListener('appinstalled', () => {
   state.installEvent = null;
   $('installBtn').hidden = true;
   $('installHint').hidden = true;
 });
 
-/* Show install help on iPhone and iPad, and a note if screen wake lock is unsupported */
 function setupPwaHints() {
   const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
   const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -1312,10 +2072,9 @@ function setupPwaHints() {
   $('wakeHint').hidden = ('wakeLock' in navigator);
 }
 
-/* Init */
 loadSettings();
 renderSetInputs();
-renderSpeechInputs();
+refreshSpeechUi();
 if ('speechSynthesis' in window) {
   populateVoices();
   window.speechSynthesis.addEventListener('voiceschanged', () => { populateVoices(); writeInputs(); });
@@ -1324,6 +2083,7 @@ writeInputs();
 buildPhases();
 render();
 setupPwaHints();
+syncPageFromHash();
 registerServiceWorker();
 </script>
 </body>
