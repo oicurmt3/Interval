@@ -254,12 +254,10 @@ html[data-theme="dark"] .btn-icon svg.theme-icon-sun { display: block; }
 .timer-library { margin-top: var(--space-2); }
 .timer-library .btn, .saved-actions .btn { width: 100%; }
 .saved-actions { display: grid; gap: var(--space-1); margin-top: var(--space-1); }
-.saved-timer { margin-top: var(--space-1); }
-.saved-timer p { margin: 0; }
-.saved-timer .hint { margin-top: 2px; }
-.timer-cat { margin: var(--space-2) 0 0; font-size: 0.95rem; }
+.library-picks { display: grid; gap: var(--space-1); }
 @media (min-width: 640px) {
   .saved-actions { grid-template-columns: 1fr 1fr; }
+  .library-picks { grid-template-columns: 1fr 1fr; }
 }
 .settings-save-status {
   margin: 0;
@@ -447,9 +445,14 @@ input[type="range"] { width: 100%; min-height: 44px; }
     </section>
 
     <div class="timer-library">
-      <label class="field" for="timerLoadSelect">Timer
-        <select id="timerLoadSelect"><option value="">Current timer</option></select>
-      </label>
+      <div class="library-picks">
+        <label class="field" for="timerExampleSelect">Example timers
+          <select id="timerExampleSelect"><option value="">Choose an example</option></select>
+        </label>
+        <label class="field" for="timerSavedSelect">Saved timers
+          <select id="timerSavedSelect"><option value="">No saved timers</option></select>
+        </label>
+      </div>
       <p class="hint" id="timerLoadDesc"></p>
       <button type="button" class="btn" id="timerLoadBtn">Load timer</button>
       <p class="hint" id="timerLibraryStatus" aria-live="polite"></p>
@@ -496,23 +499,6 @@ input[type="range"] { width: 100%; min-height: 44px; }
         <p class="hint">Press Save to keep changes. Back without saving discards them.</p>
 
         <div class="settings-group">
-          <div class="settings-group-head"><h2>Saved timers</h2></div>
-          <p class="hint">Load a premade timer or one of yours. Yours are saved on this device only. Editing a premade timer and pressing Save stores your own copy.</p>
-          <label class="field" for="timerName">Name
-            <input type="text" id="timerName" maxlength="60" autocomplete="off">
-          </label>
-          <label class="field" for="timerDesc">Description
-            <textarea id="timerDesc" maxlength="240"></textarea>
-          </label>
-          <div class="saved-actions">
-            <button type="button" class="btn btn-primary" id="timerSaveBtn">Save timer</button>
-            <button type="button" class="btn" id="timerSaveAsBtn">Save as new</button>
-          </div>
-          <p class="hint" id="savedTimerStatus" aria-live="polite"></p>
-          <div id="savedTimerList"></div>
-        </div>
-
-        <div class="settings-group">
           <div class="settings-group-head"><h2>Get ready</h2></div>
           <div class="field-row">
             <label class="field" for="readyS">Seconds
@@ -525,6 +511,35 @@ input[type="range"] { width: 100%; min-height: 44px; }
 
         <div class="add-row">
           <button type="button" class="btn" id="addSetBtn">Add set</button>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-head"><h2>Saved timers</h2></div>
+          <p class="hint">Load an example or one of your timers into this workout. Yours are saved on this device only. Editing an example and pressing Save stores your own copy.</p>
+          <div class="library-picks">
+            <label class="field" for="settingsExampleSelect">Example timers
+              <select id="settingsExampleSelect"><option value="">Choose an example</option></select>
+            </label>
+            <label class="field" for="settingsSavedSelect">Saved timers
+              <select id="settingsSavedSelect"><option value="">No saved timers</option></select>
+            </label>
+          </div>
+          <p class="hint" id="settingsLoadDesc"></p>
+          <div class="saved-actions">
+            <button type="button" class="btn" id="settingsLoadBtn">Load timer</button>
+            <button type="button" class="btn btn-danger" id="settingsDeleteBtn">Delete saved</button>
+          </div>
+          <label class="field" for="timerName">Name
+            <input type="text" id="timerName" maxlength="60" autocomplete="off">
+          </label>
+          <label class="field" for="timerDesc">Description
+            <textarea id="timerDesc" maxlength="240"></textarea>
+          </label>
+          <div class="saved-actions">
+            <button type="button" class="btn btn-primary" id="timerSaveBtn">Save timer</button>
+            <button type="button" class="btn" id="timerSaveAsBtn">Save as new</button>
+          </div>
+          <p class="hint" id="savedTimerStatus" aria-live="polite"></p>
         </div>
 
         <div class="settings-group">
@@ -781,7 +796,8 @@ const state = {
   openSet: 0,
   settingsDirty: false,
   userTimers: [],
-  loadedTimerId: ''
+  loadedTimerId: '',
+  libraryPick: ''
 };
 
 const $ = (id) => document.getElementById(id);
@@ -2371,8 +2387,10 @@ function settingsLocked() {
 
 function setSettingsLocked(locked) {
   $('settingsFields').disabled = locked;
-  $('timerLoadSelect').disabled = locked;
+  $('timerExampleSelect').disabled = locked;
+  $('timerSavedSelect').disabled = locked || !state.userTimers.length;
   $('timerLoadBtn').disabled = locked;
+  if ($('settingsDeleteBtn')) { $('settingsDeleteBtn').disabled = locked || !$('settingsSavedSelect').value; }
   $('settingsBtn').disabled = locked;
   $('settingsLockHint').hidden = !locked;
   if (locked && location.hash === '#settings') { goTimer(true); }
@@ -2562,16 +2580,19 @@ $('addSetBtn').addEventListener('click', addSet);
 $('addVarBtn').addEventListener('click', addCustomVar);
 $('addCueBtn').addEventListener('click', addCue);
 $('resetSpeechBtn').addEventListener('click', resetSpeech);
-$('timerLoadSelect').addEventListener('change', updateLoadDescription);
-$('timerLoadBtn').addEventListener('click', () => { loadSavedTimer($('timerLoadSelect').value); });
+$('timerExampleSelect').addEventListener('change', () => { pickLibraryTimer($('timerExampleSelect').value, 'example'); });
+$('timerSavedSelect').addEventListener('change', () => { pickLibraryTimer($('timerSavedSelect').value, 'saved'); });
+$('settingsExampleSelect').addEventListener('change', () => { pickLibraryTimer($('settingsExampleSelect').value, 'example'); });
+$('settingsSavedSelect').addEventListener('change', () => { pickLibraryTimer($('settingsSavedSelect').value, 'saved'); });
+$('timerLoadBtn').addEventListener('click', () => { loadSavedTimer(state.libraryPick); });
+$('settingsLoadBtn').addEventListener('click', () => { loadSavedTimer(state.libraryPick); });
+$('settingsDeleteBtn').addEventListener('click', () => {
+  const timer = state.userTimers.find((t) => t.id === $('settingsSavedSelect').value);
+  if (timer) { deleteSavedTimer(timer.id); }
+  else { setLibraryStatus('Choose a saved timer to delete.'); }
+});
 $('timerSaveBtn').addEventListener('click', () => { saveSavedTimer(false); });
 $('timerSaveAsBtn').addEventListener('click', () => { saveSavedTimer(true); });
-$('savedTimerList').addEventListener('click', (e) => {
-  const load = e.target.closest('button[data-load-timer]');
-  if (load) { loadSavedTimer(load.dataset.loadTimer); return; }
-  const del = e.target.closest('button[data-delete-timer]');
-  if (del) { deleteSavedTimer(del.dataset.deleteTimer); }
-});
 $('speechHelpBtn').addEventListener('click', openSpeechHelp);
 $('speechHelpClose').addEventListener('click', closeSpeechHelp);
 $('speechHelp').addEventListener('click', (e) => {
@@ -2696,12 +2717,24 @@ function presetSet(name, mode, min, cycles, ex, rest) {
   return { name: name, mode: mode, min: min, cycles: cycles, ex: ex, rest: rest };
 }
 
-function presetTimer(id, category, name, description, readyS, sets, skipFinalRest) {
+function presetTimer(id, category, name, description, readyS, sets, skipFinalRest, speech) {
   const settings = defaultSettings();
   settings.readyS = readyS;
   settings.skipFinalRest = !!skipFinalRest;
   settings.sets = sets.map(cleanSet);
+  if (speech) { settings.speech = speech; }
   return { id: 'preset:' + id, kind: 'preset', category: category, name: name, description: description, settings: settings };
+}
+
+function exampleCue(id, label, text, trigger, extra) {
+  return makeCue(Object.assign({ id: id, builtin: false, label: label, text: text, trigger: trigger }, extra || {}));
+}
+
+function exampleSpeech(cues, custom) {
+  const speech = defaultSpeech();
+  speech.vars.custom = custom || [];
+  speech.cues = cues;
+  return speech;
 }
 
 const PRESET_TIMERS = [
@@ -2738,7 +2771,50 @@ const PRESET_TIMERS = [
   presetTimer('tenmin', 'Beginner', 'Ten-minute starter', 'A short full session of 25 seconds work and 35 rest.', 10, [presetSet('Starter', 'minutes', 10, 10, 25, 35)]),
   presetTimer('gentle', 'Beginner', 'Gentle intervals', 'Fifteen seconds moving, forty-five seconds easy.', 10, [presetSet('Gentle', 'cycles', 8, 8, 15, 45)]),
   presetTimer('learn', 'Beginner', 'Learn the controls', 'Very short steps so you can try Start, Next, and Reset.', 5, [presetSet('Practice', 'cycles', 2, 4, 10, 10)]),
-  presetTimer('easybody', 'Beginner', 'Easy full body', 'Three simple moves with generous rest.', 10, [presetSet('Squat', 'cycles', 4, 3, 20, 40), presetSet('Push', 'cycles', 4, 3, 15, 40), presetSet('March', 'cycles', 4, 3, 30, 30)])
+  presetTimer('easybody', 'Beginner', 'Easy full body', 'Three simple moves with generous rest.', 10, [presetSet('Squat', 'cycles', 4, 3, 20, 40), presetSet('Push', 'cycles', 4, 3, 15, 40), presetSet('March', 'cycles', 4, 3, 30, 30)]),
+  presetTimer('speechvars', 'Examples', 'All speech variables', 'A short session whose phrases use every built-in speech variable and one custom variable.', 8, [presetSet('Squats', 'cycles', 2, 2, 16, 12), presetSet('Lunges', 'cycles', 2, 2, 16, 12)], false, exampleSpeech([
+    exampleCue('varReady', 'Ready uses set counts', 'Set {set} of {sets}. {phase} lasts {duration} seconds.', 'phaseStart', { phase: 'ready' }),
+    exampleCue('varFirst', 'First exercise names the set', '{setName}. Cycle {cycle} of {cycles}. {coach}', 'phaseStart', { phase: 'exercise', cycle: 'first' }),
+    exampleCue('varLater', 'Later exercise names the step', '{phase} for {duration} seconds. Next is {next} for {nextDuration} seconds.', 'phaseStart', { phase: 'exercise', cycle: 'later' }),
+    exampleCue('varWarn', 'Warning uses seconds and next', '{seconds} seconds left. {next} is next. {timeLeft} remain.', 'secondsLeft', { seconds: 5 }),
+    exampleCue('varCount', 'Countdown uses the short seconds', '{n}', 'countdown', { seconds: 3 }),
+    exampleCue('varHalf', 'Halfway uses workout time left', 'Halfway. {timeLeft} left in the workout.', 'halfway', { minDuration: 12 }),
+    exampleCue('varFinish', 'Finish names the sets', 'Workout complete. {sets} sets done.', 'finish')
+  ], [{ key: 'coach', label: 'Coach', value: 'Come on {setName}' }])),
+  presetTimer('speechmoments', 'Examples', 'All speech moments', 'A short session with one cue for every speech-moment When option.', 8, [presetSet('Squats', 'cycles', 2, 2, 16, 12), presetSet('Lunges', 'cycles', 2, 2, 16, 12)], false, exampleSpeech([
+    exampleCue('momReady', 'Start of Ready', 'Get ready', 'phaseStart', { phase: 'ready' }),
+    exampleCue('momEx', 'Start of exercise', '{setName}. {phase}', 'phaseStart', { phase: 'exercise' }),
+    exampleCue('momEnd', 'End of a step', '{phase} done', 'phaseEnd'),
+    exampleCue('momSet', 'Start of a set', 'Starting set {set}, {setName}', 'setStart'),
+    exampleCue('momCycle', 'Start of a cycle', 'Cycle {cycle} of {cycles}', 'cycleStart'),
+    exampleCue('momEvery', 'Every second of Ready', '{n}', 'everySecond', { phase: 'ready' }),
+    exampleCue('momEveryN', 'Every 4 seconds of exercise', '{seconds} seconds left in this {phase}', 'everyN', { phase: 'exercise', seconds: 4 }),
+    exampleCue('momElapsed', '4 seconds elapsed', '4 seconds in. Keep going', 'secondsElapsed', { phase: 'exercise', seconds: 4 }),
+    exampleCue('momLeft', '5 seconds left', '{seconds} seconds. {next} next', 'secondsLeft', { seconds: 5 }),
+    exampleCue('momBefore', '3 seconds before the next step', 'Next up, {next}', 'secondsBefore', { seconds: 3 }),
+    exampleCue('momCount', 'Countdown from 3', '{n}', 'countdown', { seconds: 3 }),
+    exampleCue('momHalf', 'Halfway', 'Halfway', 'halfway', { minDuration: 12 }),
+    exampleCue('momWorkout', '20 seconds of workout left', '{timeLeft} left in the workout', 'workoutLeft', { seconds: 20 }),
+    exampleCue('momFinish', 'Workout finished', 'Workout complete. Well done', 'finish')
+  ])),
+  presetTimer('speechtour', 'Examples', 'Speech tour', 'Uses every speech variable and every speech moment in one short workout.', 8, [presetSet('Squats', 'cycles', 2, 2, 16, 12), presetSet('Lunges', 'cycles', 2, 2, 16, 12)], false, exampleSpeech([
+    exampleCue('tourReady', 'Start of Ready', 'Set {set} of {sets}. {phase} for {duration} seconds. {coach}', 'phaseStart', { phase: 'ready' }),
+    exampleCue('tourExFirst', 'First exercise of each set', '{setName}. Cycle {cycle} of {cycles}. {phase} for {duration} seconds.', 'phaseStart', { phase: 'exercise', cycle: 'first' }),
+    exampleCue('tourExLater', 'Later exercise start', '{phase}. Next is {next} for {nextDuration} seconds.', 'phaseStart', { phase: 'exercise', cycle: 'later' }),
+    exampleCue('tourRest', 'Start of rest', 'Rest. {timeLeft} left.', 'phaseStart', { phase: 'rest' }),
+    exampleCue('tourEnd', 'End of a step', '{phase} finished', 'phaseEnd'),
+    exampleCue('tourSet', 'Start of a set', 'Set {set} of {sets} starts', 'setStart'),
+    exampleCue('tourCycle', 'Start of a cycle', 'Cycle {cycle}', 'cycleStart'),
+    exampleCue('tourEvery', 'Every second of Ready', '{n}', 'everySecond', { phase: 'ready' }),
+    exampleCue('tourEveryN', 'Every 4 seconds', '{seconds} left', 'everyN', { phase: 'exercise', seconds: 4 }),
+    exampleCue('tourElapsed', 'Seconds elapsed', 'You are 4 seconds into {phase}', 'secondsElapsed', { phase: 'exercise', seconds: 4 }),
+    exampleCue('tourLeft', 'Seconds left', '{seconds} seconds. {next} next for {nextDuration} seconds', 'secondsLeft', { seconds: 5 }),
+    exampleCue('tourBefore', 'Seconds before', 'Coming up, {next}', 'secondsBefore', { seconds: 3 }),
+    exampleCue('tourCount', 'Countdown', '{n}', 'countdown', { seconds: 3 }),
+    exampleCue('tourHalf', 'Halfway', 'Halfway through {phase}. {timeLeft} remain.', 'halfway', { minDuration: 12 }),
+    exampleCue('tourWorkout', 'Workout time left', '{timeLeft} left in the workout', 'workoutLeft', { seconds: 20 }),
+    exampleCue('tourFinish', 'Workout finished', 'Done. {sets} sets complete.', 'finish')
+  ], [{ key: 'coach', label: 'Coach', value: 'Come on {setName}' }]))
 ];
 
 function setLibraryStatus(text) {
@@ -2776,25 +2852,6 @@ function findLibraryTimer(id) {
   return PRESET_TIMERS.find((t) => t.id === id) || state.userTimers.find((t) => t.id === id) || null;
 }
 
-function timerCard(timer, canDelete) {
-  const card = el('div', 'card saved-timer');
-  card.appendChild(el('p', '', timer.name));
-  if (timer.description) { card.appendChild(el('p', 'hint', timer.description)); }
-  const actions = el('div', 'saved-actions');
-  const load = el('button', 'btn btn-small', 'Load');
-  load.type = 'button';
-  load.dataset.loadTimer = timer.id;
-  actions.appendChild(load);
-  if (canDelete) {
-    const del = el('button', 'btn btn-small btn-danger', 'Delete');
-    del.type = 'button';
-    del.dataset.deleteTimer = timer.id;
-    actions.appendChild(del);
-  }
-  card.appendChild(actions);
-  return card;
-}
-
 function addSelectOption(parent, timer) {
   const opt = document.createElement('option');
   opt.value = timer.id;
@@ -2802,15 +2859,12 @@ function addSelectOption(parent, timer) {
   parent.appendChild(opt);
 }
 
-function renderSavedTimers() {
-  const select = $('timerLoadSelect');
-  const current = state.loadedTimerId;
+function fillExampleSelect(select) {
   select.textContent = '';
   const blank = document.createElement('option');
   blank.value = '';
-  blank.textContent = 'Current timer';
+  blank.textContent = 'Choose an example';
   select.appendChild(blank);
-
   const categories = [];
   PRESET_TIMERS.forEach((timer) => {
     if (categories.indexOf(timer.category) < 0) { categories.push(timer.category); }
@@ -2821,32 +2875,59 @@ function renderSavedTimers() {
     PRESET_TIMERS.filter((t) => t.category === category).forEach((timer) => addSelectOption(group, timer));
     select.appendChild(group);
   });
-  if (state.userTimers.length) {
-    const mine = document.createElement('optgroup');
-    mine.label = 'My timers';
-    state.userTimers.forEach((timer) => addSelectOption(mine, timer));
-    select.appendChild(mine);
-  }
+}
 
-  const list = $('savedTimerList');
-  list.textContent = '';
-  categories.forEach((category) => {
-    list.appendChild(el('h3', 'timer-cat', category));
-    PRESET_TIMERS.filter((t) => t.category === category).forEach((timer) => list.appendChild(timerCard(timer, false)));
-  });
-  list.appendChild(el('h3', 'timer-cat', 'My timers'));
-  if (!state.userTimers.length) {
-    list.appendChild(el('p', 'hint', 'No timers saved on this device yet.'));
-  }
-  state.userTimers.forEach((timer) => list.appendChild(timerCard(timer, true)));
+function fillSavedSelect(select) {
+  select.textContent = '';
+  const blank = document.createElement('option');
+  blank.value = '';
+  blank.textContent = state.userTimers.length ? 'Choose a saved timer' : 'No saved timers';
+  select.appendChild(blank);
+  state.userTimers.forEach((timer) => addSelectOption(select, timer));
+  select.disabled = settingsLocked() || !state.userTimers.length;
+}
 
-  select.value = findLibraryTimer(current) ? current : '';
+function syncLibrarySelects() {
+  const picked = findLibraryTimer(state.libraryPick);
+  const exampleId = picked && picked.kind === 'preset' ? picked.id : '';
+  const savedId = picked && picked.kind === 'user' ? picked.id : '';
+  $('timerExampleSelect').value = exampleId;
+  $('settingsExampleSelect').value = exampleId;
+  $('timerSavedSelect').value = savedId;
+  $('settingsSavedSelect').value = savedId;
+  if ($('settingsDeleteBtn')) { $('settingsDeleteBtn').disabled = settingsLocked() || !savedId; }
+}
+
+function renderSavedTimers() {
+  fillExampleSelect($('timerExampleSelect'));
+  fillExampleSelect($('settingsExampleSelect'));
+  fillSavedSelect($('timerSavedSelect'));
+  fillSavedSelect($('settingsSavedSelect'));
+  if (!findLibraryTimer(state.libraryPick)) {
+    state.libraryPick = findLibraryTimer(state.loadedTimerId) ? state.loadedTimerId : '';
+  }
+  syncLibrarySelects();
+  updateLoadDescription();
+}
+
+function pickLibraryTimer(id, kind) {
+  state.libraryPick = id || '';
+  if (kind === 'example') {
+    $('timerSavedSelect').value = '';
+    $('settingsSavedSelect').value = '';
+  } else {
+    $('timerExampleSelect').value = '';
+    $('settingsExampleSelect').value = '';
+  }
+  syncLibrarySelects();
   updateLoadDescription();
 }
 
 function updateLoadDescription() {
-  const timer = findLibraryTimer($('timerLoadSelect').value);
-  $('timerLoadDesc').textContent = timer && timer.description ? timer.description : '';
+  const timer = findLibraryTimer(state.libraryPick);
+  const text = timer && timer.description ? timer.description : '';
+  $('timerLoadDesc').textContent = text;
+  if ($('settingsLoadDesc')) { $('settingsLoadDesc').textContent = text; }
 }
 
 function applyLoadedTimer(timer) {
@@ -2856,6 +2937,7 @@ function applyLoadedTimer(timer) {
   saveSettings();
   state.settingsDirty = false;
   state.loadedTimerId = timer.id;
+  state.libraryPick = timer.id;
   saveUserTimers();
   $('timerName').value = timer.name || '';
   $('timerDesc').value = timer.description || '';
@@ -2898,6 +2980,7 @@ function upsertUserTimer(asNew) {
     state.userTimers.push(timer);
   }
   state.loadedTimerId = timer.id;
+  state.libraryPick = timer.id;
   saveUserTimers();
   renderSavedTimers();
   return true;
@@ -2933,6 +3016,7 @@ function deleteSavedTimer(id) {
   if (!window.confirm('Delete ' + timer.name + ' from this device?')) { return; }
   state.userTimers = state.userTimers.filter((t) => t.id !== id);
   if (state.loadedTimerId === id) { state.loadedTimerId = ''; }
+  if (state.libraryPick === id) { state.libraryPick = ''; }
   saveUserTimers();
   renderSavedTimers();
   setLibraryStatus('Deleted ' + timer.name + '.');
