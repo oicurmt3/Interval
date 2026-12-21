@@ -2967,12 +2967,27 @@ function loadSavedTimer(id) {
   applyLoadedTimer(timer);
 }
 
+function timerNameKey(name) {
+  return String(name || '').trim().toLowerCase();
+}
+
+function timerNameTaken(name, exceptId) {
+  const key = timerNameKey(name);
+  if (!key) { return false; }
+  const clash = (timer) => timer.id !== exceptId && timerNameKey(timer.name) === key;
+  return PRESET_TIMERS.some(clash) || state.userTimers.some(clash);
+}
+
 function upsertUserTimer(asNew) {
   const name = ($('timerName').value || '').trim().slice(0, 60);
   const description = ($('timerDesc').value || '').trim().slice(0, 240);
   if (!name) { setLibraryStatus('Enter a timer name.'); return false; }
   const loaded = findLibraryTimer(state.loadedTimerId);
   const updateExisting = !asNew && loaded && loaded.kind === 'user';
+  if (timerNameTaken(name, updateExisting ? loaded.id : '')) {
+    setLibraryStatus('That name is already used. Choose a different name.');
+    return false;
+  }
   const timer = {
     id: updateExisting ? loaded.id : ('user:' + Date.now().toString(16)),
     kind: 'user',
@@ -3006,15 +3021,14 @@ function persistEditedTimer() {
   const loaded = findLibraryTimer(state.loadedTimerId);
   if (!loaded) { return; }
   if (loaded.kind === 'preset') {
-    if (!$('timerName').value.trim() || $('timerName').value.trim() === loaded.name) {
-      $('timerName').value = loaded.name;
-    }
+    if (!$('timerName').value.trim()) { $('timerName').value = loaded.name; }
     if (!$('timerDesc').value.trim()) { $('timerDesc').value = loaded.description || ''; }
-    upsertUserTimer(true);
+    if (!upsertUserTimer(true)) { return; }
     setLibraryStatus('Saved your edited copy on this device.');
     return;
   }
-  upsertUserTimer(false);
+  if (!upsertUserTimer(false)) { return; }
+  setLibraryStatus('Saved on this device.');
 }
 
 function deleteSavedTimer(id) {
