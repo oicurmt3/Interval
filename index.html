@@ -104,6 +104,15 @@ h1 { font-size: 1.25rem; margin: 0; }
   margin-bottom: var(--space-2);
 }
 .page-head h1 { flex: 1; }
+#settingsPage .page-head {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) var(--space-2);
+  padding: var(--space-2);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
 
 /* ---------- Stage (current phase) ---------- */
 .stage {
@@ -254,6 +263,16 @@ html[data-theme="dark"] .btn-icon svg.theme-icon-sun { display: block; }
 .settings-group-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-1); margin-bottom: var(--space-1); }
 .settings-group h2, .settings-group h3 { font-size: 1rem; margin: 0 0 var(--space-1); }
 .settings-group-head h2 { margin: 0; }
+.settings-group-head .btn-icon {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .field-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); margin-bottom: var(--space-1); }
 .field-row-1 { grid-template-columns: 1fr; }
 .field-row-2 { grid-template-columns: repeat(2, 1fr); }
@@ -417,7 +436,6 @@ input[type="range"] { width: 100%; min-height: 44px; }
 
         <div class="add-row">
           <button type="button" class="btn" id="addSetBtn">Add set</button>
-          <p class="hint">Each set can run for a number of minutes, a number of cycles, or until you tap Next. A new set copies the last one's times.</p>
         </div>
 
         <div class="settings-group">
@@ -873,6 +891,18 @@ function el(tag, className, text) {
   return node;
 }
 
+function trashIcon() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('fill', 'currentColor');
+  path.setAttribute('d', 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z');
+  svg.appendChild(path);
+  return svg;
+}
+
 function renderSetInputs() {
   const box = $('setsContainer');
   box.textContent = '';
@@ -883,10 +913,12 @@ function renderSetInputs() {
     const head = el('div', 'settings-group-head');
     head.appendChild(el('h2', '', 'Set ' + (i + 1)));
     if (count > 1) {
-      const rm = el('button', 'btn btn-small btn-danger', 'Remove');
+      const rm = el('button', 'btn btn-icon btn-small btn-danger');
       rm.type = 'button';
       rm.setAttribute('aria-label', 'Remove set ' + (i + 1));
+      rm.setAttribute('title', 'Remove set ' + (i + 1));
       rm.dataset.remove = String(i);
+      rm.appendChild(trashIcon());
       head.appendChild(rm);
     }
     group.appendChild(head);
