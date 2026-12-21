@@ -263,7 +263,8 @@ html[data-theme="dark"] .btn-icon svg.theme-icon-sun { display: block; }
 .settings-group-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-1); margin-bottom: var(--space-1); }
 .settings-group h2, .settings-group h3 { font-size: 1rem; margin: 0 0 var(--space-1); }
 .settings-group-head h2 { margin: 0; }
-.settings-group-head .btn-icon {
+.settings-group-head .btn-icon,
+.card-head .btn-icon {
   width: 44px;
   min-width: 44px;
   min-height: 44px;
@@ -1170,9 +1171,12 @@ function renderSpeechMoments() {
     onLabel.appendChild(onInput);
     onLabel.appendChild(document.createTextNode(' On'));
     head.appendChild(onLabel);
-    const rm = el('button', 'btn btn-small btn-danger', 'Delete');
+    const rm = el('button', 'btn btn-icon btn-small btn-danger');
     rm.type = 'button';
     rm.dataset.delCue = id;
+    rm.setAttribute('aria-label', 'Delete ' + cue.label);
+    rm.setAttribute('title', 'Delete ' + cue.label);
+    rm.appendChild(trashIcon());
     head.appendChild(rm);
     card.appendChild(head);
 
