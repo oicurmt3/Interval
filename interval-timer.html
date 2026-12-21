@@ -154,10 +154,18 @@ h1 { font-size: 1.25rem; margin: 0; }
   display: grid;
   grid-template-columns: 1fr auto;
   gap: var(--space-1);
+  align-items: stretch;
 }
-.btn-icon {
+.controls-secondary .timer-actions .btn {
+  height: 52px;
+  min-height: 52px;
+  margin-top: 0;
+  padding: 0 var(--space-2);
+}
+.controls-secondary .timer-actions .btn-icon {
   width: 52px;
   min-width: 52px;
+  height: 52px;
   padding: 0;
   display: inline-flex;
   align-items: center;
